@@ -37,5 +37,19 @@ with sync_playwright() as p:
     page.locator('.dates button', has_text='Rime').click()
     page.wait_for_function('hatchwild.s.dates === 1', timeout=25000)
     assert page.evaluate('hatchwild.s.bonds[0].love') > 3 and not errors, errors
+    # A friendly match with a visitor on the team, while an egg hatches at home
+    page.evaluate('''() => { const { s, G } = hatchwild; s.eggs.dragon = 1; const p = G.plan(s, 'water'), n = G.place(s, p.x, p.y); G.prepare(s, p.x, p.y, 'lake'); n.p = n.need - 3; }''')
+    page.wait_for_timeout(400)
+    page.click('#match')
+    page.locator('#card button', has_text='Start').click()
+    page.locator('.acts3 button', has_text='Breath').click()
+    page.locator('.last > button').click()
+    page.wait_for_function("hatchwild.fight.phase === 'orders' && hatchwild.fight.m.turn === 2", timeout=30000)
+    assert page.evaluate('hatchwild.s.found.water') and not page.is_visible('#veil'), 'news from home must wait for the match to end'
+    leave = page.locator('.atop button')
+    leave.click()
+    leave.click()
+    page.wait_for_selector('#card h1')
+    assert 'Meanwhile' in page.inner_text('#card') and not page.evaluate('!!hatchwild.fight') and not errors, errors
     browser.close()
-print(f'ok  the page keeps time, and a {kind} hatches content in two taps, and grown neighbours go on a date')
+print(f'ok  the page keeps time, and a {kind} hatches content in two taps, grown neighbours go on a date, and matches run')

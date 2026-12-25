@@ -110,30 +110,32 @@ natures (bold and shy, playful and proud), take patience. No pair is impossible.
 
 ## Combat
 
-Friendly contests between two players, each with **3 grown creatures**. The same idea rules here: **the land
-decides**. A match takes 5 to 8 minutes.
+Friendly matches, **three against three**, tapped from the flag at the top. Now against the computer, from 0.7 against a
+friend. The same idea rules here: **the land decides**. A match takes about 6 turns, or 3 to 5 minutes.
 
-**The arena** is 7 × 7 tiles of mixed land, the same from both sides, with 3 nests to hold.
+**The arena** is 7 × 7 tiles, the same from both sides, with patches of every player's own land. Your team starts in front.
+There are 3 nests: one near each side and one in the middle.
 
-**Turns are secret and simultaneous.** Both players give orders, then everything happens at once. Slow connections
-don't matter, and guessing the other player is the heart of it. Each turn a creature may move, then do one thing:
+**Turns are secret and simultaneous.** Both sides give orders, then everything happens at once. Slow connections won't
+matter, and guessing the other side is the heart of it. Each turn a creature may move, then does one thing:
 
 | Move | Beats | Because |
 |---|---|---|
-| **Pounce** (next to it) | Breath | It lands before the breath is ready |
-| **Breath** (up to 3 tiles) | Guard | It goes around, and shifts the land it hits towards the attacker's kind |
-| **Guard** | Pounce | It throws the attacker back a tile |
+| **Pounce** (2 tiles) | Breath | It lands first and stops the breath |
+| **Breath** (3 tiles) | Guard | It goes around, and turns the land there towards the attacker's kind |
+| **Guard** | Pounce | It throws the attacker back, and tires it a little |
 
-- **Home ground:** a creature hits harder on its own land and softer on the opposite kind.
-- **Mates** standing side by side share damage, and once a match can make a joint attack. Two that are not in love
-  are free to spread out, so love is a style of play and not a must.
-- **Winning:** hold 2 of the 3 nests for two turns running, or tire out all three rivals. After 12 turns, whoever has
-  held nests longest wins.
-- **Fair teams:** every grown creature has the same total of strength, speed and toughness, shared out differently.
-  Rare looks never add power, so breeding gives variety and not an unbeatable team.
-- **Afterwards:** nobody is hurt or lost. Both sides earn Wonder, the winner also earns a ribbon to wear.
-
-Practice matches against the computer teach the rules and work offline.
+- **Winning:** each nest you hold gives a point every turn, even after you step off, until a rival takes it. First to 10
+  wins. So does tiring out all three rivals.
+- **Home ground:** a creature hits harder on its own land and softer on land of the opposite temperature.
+- **Couples** side by side share every hit, and once a match can strike together. Nothing stops that.
+- **Same tile:** the faster creature gets it. If they are equally fast, both stop short.
+- **No luck:** the same orders always give the same result, so two phones always agree.
+- **Fair teams:** strength, speed and energy are shared out differently, with the same total worth. Looks, ribbons and
+  trust never add power. In 500 test matches every creature wins between 45% and 57%, and a couple wins 55%.
+- **Afterwards:** nobody is hurt. The tired ones take a nap. Both sides earn Wonder, and winners wear a ribbon.
+- **The computer** plays at three levels: Friendly, Keen and Fierce. With fewer than three grown creatures, a visitor
+  joins your team. The island carries on during a match, and news from home waits until it ends.
 
 ## Playing together
 
@@ -151,7 +153,7 @@ Each milestone ends in a playable build. It is finished when its "done when" is 
 | 0.3 (done) | A bigger family | Feathered and hoofed eggs, eight new creatures, wishes, friendships and rivalries | Two islands with the same creatures look different |
 | 0.4 (done) | Better looking, simpler hatching | Land, eggs, nests, clouds and rock rendered in 3D, light on creatures, waterfalls, a hatching burst, hatching in two taps | Anyone can hatch a dragon without being told how |
 | 0.5 (done) | Love | Natures, dates, courtship, mates, eggs that mix both parents, quarrels | Players plan their island around a couple |
-| 0.6 | Combat | Arena, secret turns, the three moves, mates' joint attack, practice against the computer | Two very different teams both win about half the time |
+| 0.6 (done) | Combat | Arena, secret turns, the three moves, mates' joint attack, practice against the computer | Two very different teams both win about half the time |
 | 0.7 | Multiplayer combat | Room codes and links, matches between two phones, reconnecting, rematches, ribbons | Two phones finish a match, and ask for another |
 | 0.8 | Visits | Seeing a friend's island, love across islands, trading eggs | An egg hatches with parents from two islands |
 | 0.9 | The Book | A page per creature, family trees, clues to undiscovered ones, goals | A new player always knows something to try next |
@@ -171,8 +173,7 @@ The same way as [Keepstone](https://github.com/RDswell/Keepstone), reusing what 
 - `src/creatures.js`: every creature as data. A new one should need a table row and art, not new rules.
 - `src/life.js`: what dragons do all day. It never changes the rules, isn't saved, and also runs in Node.
 - `src/draw.js`, `src/main.js`, `src/sound.js`: painting, input and saving, sound made in code.
-- Later: `src/battle.js`: the rules of a match. Neither
-  touches the page.
+- `src/battle.js`: the rules of a match and the computer player; never touches the page. `src/arena.js`: the match on screen.
 - Later: `src/net.js`: links two phones directly with PeerJS, adapted from Keepstone. Both phones run the same match rules
   and compare results each turn. Each locks in its orders before seeing the other's, so nobody can peek.
 - `tools/bake.c`: a small ray marcher that renders land, eggs, nests, clouds and rock; `tools/bake.py` packs them into
@@ -180,8 +181,8 @@ The same way as [Keepstone](https://github.com/RDswell/Keepstone), reusing what 
 - `test/play.mjs`: scripted players that check every creature can hatch, every set of creatures the game
   asks for can fit, nobody gets stuck without an egg, and old saves still load.
 - `test/family.mjs`: a solver that finds homes for all twelve creatures at once, whatever wishes they hatch with.
-- Later: `test/battle.mjs`: thousands of matches between scripted teams, to catch any creature, couple or move that wins
-  too often, and to check that both phones always agree.
+- `test/battle.mjs`: hundreds of matches between scripted teams, to catch any creature, couple or move that wins too
+  often, and to check that both sides are treated alike.
 
 ## What 0.1 set out to do (done)
 
