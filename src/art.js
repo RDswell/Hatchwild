@@ -1,82 +1,32 @@
-// Every picture is drawn here in code. Land is drawn once per kind and kept; creatures are drawn live so they can move.
+// Draws land, eggs and nests from the sheets that tools/bake.py renders, and creatures live, so they can move.
 import { rng } from './sim.js';
+import { LAND } from './creatures.js';
 import { beast, isBeast, beastMouth } from './beasts.js';
 const TAU = Math.PI * 2;
 export const HW = 32, HH = 16;               // half a tile, wide and tall
 export const RISE = 15;                      // how far high ground stands up
-const DEEP = 15;                             // how much of a tile's side shows
-
-const TOP = {
-  frostfield: ['#e6ecfb', '#b9c6e8'], heath: ['#c7a857', '#93773a'], dune: ['#f4cf85', '#d19c50'],
-  snowywood: ['#dbe7f2', '#93a7c4'], meadow: ['#8ccb5a', '#558f3c'], jungle: ['#3fa05a', '#22683f'],
-  ice: ['#b8ecf6', '#7cc3dd'], lake: ['#3f9fd8', '#2a6fae'], hotspring: ['#4fd6c4', '#c97f45'],
-  snowpeak: ['#cfd8ea', '#75819f'], crag: ['#a39a92', '#6d645f'], volcano: ['#5a4149', '#33232c'],
-};
-const SOIL = { cold: ['#8d97b8', '#6a7398'], mild: ['#a06f4d', '#7a4f38'], hot: ['#b0633c', '#82412c'] };
-const CLIMATE = l => ['frostfield', 'snowywood', 'ice', 'snowpeak'].includes(l) ? 'cold' : ['dune', 'jungle', 'hotspring', 'volcano'].includes(l) ? 'hot' : 'mild';
+const FLAT = LAND.flat(), pics = {};
+const fetchPic = name => new Promise(ok => { const i = new Image(); i.onload = () => { pics[name] = i; ok(); }; i.onerror = () => ok(); i.src = `art/${name}.webp`; });
+export const ready = Promise.all(['land', 'eggs', 'rock', 'clouds'].map(fetchPic));
+export const pic = name => pics[name];
 export const HIGH = new Set(['snowpeak', 'crag', 'volcano']), WET = new Set(['ice', 'lake', 'hotspring']);
 export const lift = land => HIGH.has(land) ? RISE : WET.has(land) ? -4 : 0;
 
 const poly = (g, pts, fill) => { g.beginPath(); pts.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.closePath(); if (fill) { g.fillStyle = fill; g.fill(); } };
 export const oval = (g, x, y, rx, ry, fill, rot = 0) => { g.beginPath(); g.ellipse(x, y, rx, ry, rot, 0, TAU); if (fill) { g.fillStyle = fill; g.fill(); } };
-const diamond = (g, y, fill, k = 1) => poly(g, [[0, y - HH * k], [HW * k, y], [0, y + HH * k], [-HW * k, y]], fill);
-
 export function leaf(g, x, y, len, w, a, fill) { g.save(); g.translate(x, y); g.rotate(a); g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(len * .45, -w, len, 0); g.quadraticCurveTo(len * .45, w, 0, 0); g.fillStyle = fill; g.fill(); g.restore(); }
-function pine(g, x, y, h) {
-  poly(g, [[x - 1.4, y], [x + 1.4, y], [x + 1, y - 5], [x - 1, y - 5]], '#6b4a45');
-  for (let i = 0; i < 3; i++) { const b = y - 3 - i * h * .25, w = h * (.32 - i * .07); poly(g, [[x - w, b], [x + w, b], [x, b - h * .45]], '#3f6d72'); poly(g, [[x, b], [x + w, b], [x, b - h * .45]], '#2f5661'); poly(g, [[x - w * .5, b - h * .2], [x + w * .5, b - h * .2], [x, b - h * .45]], '#f4f8ff'); }
-}
-function palm(g, x, y, h, lean) {
-  g.strokeStyle = '#7b5636'; g.lineWidth = 2.4; g.lineCap = 'round'; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x, y - h * .6, x + lean, y - h); g.stroke();
-  for (const [a, c] of [[-2.9, '#1f6f45'], [-.2, '#1f6f45'], [-2.2, '#38a35b'], [-.9, '#38a35b'], [2.7, '#2c8a4e'], [.45, '#2c8a4e'], [-1.55, '#59c26c']]) leaf(g, x + lean, y - h, 12, 3.4, a, c);
-}
-function peak(g, r, y, h, lit, dark, cap) {
-  const tx = (r() - .5) * 6, ty = y - h, L = [-HW * .74, y + 1], R = [HW * .74, y + 1], F = [(r() - .5) * 8, y + HH * .72], B = [0, y - HH * .6];
-  poly(g, [L, B, R, [tx, ty]], dark); poly(g, [L, F, [tx, ty]], lit); poly(g, [F, R, [tx, ty]], dark);
-  g.globalAlpha = .25; poly(g, [[L[0] * .5, y - h * .28], [F[0] * .6 - 5, y + 4], [tx, ty]], '#fff'); g.globalAlpha = 1;
-  if (cap) { const m = (p, k) => [tx + (p[0] - tx) * k, ty + (p[1] - ty) * k]; poly(g, [[tx, ty], m(L, .52), m([-9, y + 4], .42), m(F, .56)], '#fff'); poly(g, [[tx, ty], m(F, .56), m([9, y + 4], .4), m(R, .5)], '#d5e2f7'); }
-  return [tx, ty];
-}
-
-function paintTile(g, land, v, flat) {
-  const r = rng(v * 977 + land.length * 31 + land.charCodeAt(1)), [top, rim] = TOP[land], soil = SOIL[CLIMATE(land)], y = -lift(land), foot = DEEP;
-  const spot = k => { const a = r() * TAU, d = Math.sqrt(r()) * k; return [Math.cos(a) * d * HW * .8, y + Math.sin(a) * d * HH * .8]; };
-  const base = HIGH.has(land) ? [top, rim] : soil;
-  poly(g, [[-HW, y], [0, y + HH], [0, HH + foot], [-HW, foot]], base[0]); poly(g, [[HW, y], [0, y + HH], [0, HH + foot], [HW, foot]], base[1]);
-  if (!HIGH.has(land)) { const t = 4; poly(g, [[-HW, y], [0, y + HH], [0, y + HH + t], [-HW * .66, y + HH * .34 + t + 2], [-HW * .33, y + HH * .66 + t - 1], [-HW, y + t]], rim); g.globalAlpha = .75; poly(g, [[HW, y], [0, y + HH], [0, y + HH + t], [HW * .4, y + HH * .6 + t + 2], [HW, y + t]], rim); g.globalAlpha = 1; }
-  diamond(g, y, top, 1.012);
-  g.save(); diamond(g, y); g.clip();
-  g.globalAlpha = .5; for (let i = 0; i < 4; i++) { const [a, b] = spot(1); oval(g, a, b, 6 + r() * 8, 2.5 + r() * 3, i % 2 ? rim : '#fff'); g.globalAlpha = .13; } g.globalAlpha = 1;
-  if (land === 'lake' || land === 'hotspring') {
-    if (land === 'hotspring') { diamond(g, y, '#ee9f52'); diamond(g, y, '#f7d77c', .9); diamond(g, y, '#4fd6c4', .78); diamond(g, y + 1, '#2bb3ba', .5); }
-    else { diamond(g, y + 2, '#3590cb', .8); }
-    g.strokeStyle = '#ffffff88'; g.lineWidth = 1.2; g.lineCap = 'round'; for (let i = 0; i < 3; i++) { const [a, b] = spot(.7); g.beginPath(); g.moveTo(a - 5, b); g.quadraticCurveTo(a, b - 2, a + 5, b); g.stroke(); }
-  }
-  if (land === 'ice') { g.strokeStyle = '#fff'; g.lineWidth = 1; for (let i = 0; i < 3; i++) { const [a, b] = spot(.6); g.beginPath(); g.moveTo(a - 9, b - 2); g.lineTo(a, b); g.lineTo(a + 5, b - 4); g.moveTo(a, b); g.lineTo(a + 4, b + 4); g.stroke(); } g.globalAlpha = .5; poly(g, [[-16, y - 2], [-4, y - 9], [2, y - 9], [-12, y + 2]], '#fff'); g.globalAlpha = 1; }
-  if (land === 'dune') { g.strokeStyle = '#d8a45a'; g.lineWidth = 1.4; for (let i = -1; i < 3; i++) { g.beginPath(); g.moveTo(-26, y + i * 6 - 2); g.quadraticCurveTo(-8, y + i * 6 - 7, 4, y + i * 6 - 1); g.quadraticCurveTo(14, y + i * 6 + 4, 28, y + i * 6 - 3); g.stroke(); } }
-  g.restore();
-  if (flat) return;
-  const spots = n => Array.from({ length: n }, () => spot(.8)).sort((a, b) => a[1] - b[1]);
-  if (land === 'meadow') { const hue = ['#fff', '#ffd84d', '#ff9ecb'][v % 3]; for (const [a, b] of spots(6)) { g.strokeStyle = '#4c8f38'; g.lineWidth = 1.3; g.beginPath(); g.moveTo(a - 2, b); g.lineTo(a - 3, b - 4); g.moveTo(a, b); g.lineTo(a, b - 5); g.moveTo(a + 2, b); g.lineTo(a + 3.4, b - 4); g.stroke(); if (r() < .55) oval(g, a, b - 5.6, 1.7, 1.5, hue); } }
-  if (land === 'heath') for (const [a, b] of spots(5)) { if (r() < .3) { oval(g, a, b - 2, 4, 3, '#8b7f78'); oval(g, a - 1, b - 3, 2.4, 1.5, '#b0a49b'); } else for (let i = -2; i < 3; i++) { g.strokeStyle = '#7d7a3c'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(a, b); g.lineTo(a + i * 1.7, b - 5); g.stroke(); oval(g, a + i * 1.7, b - 5.6, 1.1, 1.5, '#b46bb4'); } }
-  if (land === 'dune' && v % 3 === 0) { const [a, b] = spot(.4); g.strokeStyle = '#5c9a62'; g.lineCap = 'round'; g.lineWidth = 4.4; g.beginPath(); g.moveTo(a, b); g.lineTo(a, b - 13); g.stroke(); g.lineWidth = 3; g.beginPath(); g.moveTo(a, b - 6); g.lineTo(a + 5, b - 6); g.lineTo(a + 5, b - 10); g.moveTo(a, b - 4); g.lineTo(a - 5, b - 5); g.lineTo(a - 5, b - 8); g.stroke(); oval(g, a, b - 15.5, 2, 1.6, '#ff7fa5'); }
-  if (land === 'frostfield') for (const [a, b] of spots(3)) { poly(g, [[a - 2.4, b], [a + 2.4, b], [a + .6, b - 7 - r() * 4]], '#a9c4f1'); poly(g, [[a, b], [a + 2.4, b], [a + .6, b - 7]], '#7f9fd8'); }
-  if (land === 'snowywood') for (const [a, b] of spots(3)) pine(g, a, b + 1, 19 + r() * 7);
-  if (land === 'jungle') { for (const [a, b] of spots(5)) for (let i = 0; i < 4; i++) leaf(g, a, b, 8, 2.4, -2.7 + i * .75, i % 2 ? '#2c8a4e' : '#4db565'); const [a, b] = spot(.45); palm(g, a, b, 19 + r() * 6, (r() - .5) * 8); if (v % 2) { const [c, d] = spot(.8); oval(g, c, d - 3, 2.2, 2, '#ff6f61'); } }
-  if (land === 'crag') peak(g, r, y, 25 + r() * 7, '#b9afa5', '#7b716b');
-  if (land === 'snowpeak') peak(g, r, y, 30 + r() * 7, '#a3aeca', '#6f7b9c', true);
-  if (land === 'volcano') {
-    const h = 23 + r() * 4, ty = y - h, k = 9; poly(g, [[-HW * .78, y + 1], [-k, ty], [k, ty], [HW * .78, y + 1], [2, y + HH * .76]], '#3b2831'); poly(g, [[-HW * .78, y + 1], [-k, ty], [1, ty + 4], [2, y + HH * .76]], '#6b4a50');
-    oval(g, 0, ty, k, 4, '#7b2320'); oval(g, 0, ty + .6, k - 1.8, 2.9, '#ff8a2a'); oval(g, -1, ty + .8, 4, 1.6, '#ffe07a');
-    g.strokeStyle = '#ff6a22'; g.lineCap = 'round'; g.lineWidth = 3; g.beginPath(); g.moveTo(-2, ty + 3); g.quadraticCurveTo(-7, ty + 11, -4, ty + 16); g.quadraticCurveTo(-3, ty + 22, -10, y + 5); g.stroke(); g.strokeStyle = '#ffc04d'; g.lineWidth = 1.2; g.stroke();
-  }
-}
-const sheets = new Map(); export const SS = 3;
-// One picture per land and variant. The tile's middle, at ground level, is at (OX, OY).
+// One tile, whose middle at ground level is at (OX, OY) of a TW by TH picture. flat is the cleared kind, for nests.
 export const TW = 72, TH = 104, OX = 36, OY = 70;
-export function tile(land, v, flat) {
-  const key = land + v + (flat ? 'f' : ''); let c = sheets.get(key); if (c) return c;
-  c = document.createElement('canvas'); c.width = TW * SS; c.height = TH * SS; const g = c.getContext('2d'); g.scale(SS, SS); g.translate(OX, OY); g.lineJoin = 'round'; paintTile(g, land, v, flat); sheets.set(key, c); return c;
+export function tile(g, land, v, flat, x, y, w = TW, h = TH) {
+  const i = FLAT.indexOf(land) * 5 + (flat ? 4 : v % 4); if (pics.land) return g.drawImage(pics.land, i % 10 * 216, Math.floor(i / 10) * 312, 216, 312, x, y, w, h);
+  const k = w / TW, cy = y + (OY - lift(land)) * k; g.fillStyle = '#8a7fb0'; g.beginPath(); g.moveTo(x + 4 * k, cy); g.lineTo(x + 36 * k, cy - 16 * k); g.lineTo(x + 68 * k, cy); g.lineTo(x + 36 * k, cy + 16 * k); g.fill();
+}
+const sheetsOf = {}; const made = (key, w, h, draw) => { if (sheetsOf[key]) return sheetsOf[key]; const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); return sheetsOf[key] = c; };
+// Soft round light and shadow, made once
+export const halo = color => made('halo' + color, 64, 64, g => { const l = g.createRadialGradient(32, 32, 0, 32, 32, 32); l.addColorStop(0, color); l.addColorStop(.35, color + '88'); l.addColorStop(1, color + '00'); g.fillStyle = l; g.fillRect(0, 0, 64, 64); });
+// Light from the upper left, shade at the lower right, over whatever is already painted on a canvas
+export function light(g, x, y, w, h) {
+  g.save(); g.globalCompositeOperation = 'source-atop'; const l = g.createLinearGradient(x + w * .22, y + h * .08, x + w * .74, y + h * .98); l.addColorStop(0, 'rgba(255,244,205,.42)'); l.addColorStop(.38, 'rgba(255,236,200,.06)'); l.addColorStop(.6, 'rgba(70,30,110,.05)'); l.addColorStop(1, 'rgba(52,22,104,.46)'); g.fillStyle = l; g.fillRect(x, y, w, h); g.restore();
 }
 
 // ---- creatures ----
@@ -231,28 +181,25 @@ export function snack(g, kind, t = 0) {
   if (kind === 'forest') { g.beginPath(); for (let i = 0; i < 10; i++) { const a = i * TAU / 10 - Math.PI / 2, q = i % 2 ? 5.4 : 10; g.lineTo(Math.cos(a) * q, Math.sin(a) * q); } g.closePath(); g.lineWidth = 3; blob(g, '#ffd23f', '#7a4a12'); oval(g, -1.6, -2, 2, 1.7, '#fff3b8'); }
   g.restore();
 }
-export function shadow(g, stage, high) { const k = Math.max(.35, 1 - high / 110); oval(g, 0, 0, 21 * AGE[stage].s * k, 8 * AGE[stage].s * k, `rgba(20,10,40,${.26 * k})`); }
+export function shadow(g, stage, high) { const k = Math.max(.35, 1 - high / 110), w = 62 * AGE[stage].s * k; g.save(); g.globalAlpha *= .62 * k; g.drawImage(halo('#1c0a3a'), -w / 2 + 3, -w * .2, w, w * .4); g.restore(); }
 
-export function nest(g) {
-  oval(g, 0, 1, 19, 8.5, '#00000030'); const r = rng(5); g.lineCap = 'round';
-  oval(g, 0, -1, 15, 6.5, '#5d3b2a');
-  for (let i = 0; i < 34; i++) { const a = i / 34 * TAU + r() * .2, x = Math.cos(a) * 15, y = Math.sin(a) * 6.6 - 2; if (y > -2.4) continue; twig(g, r, a, x, y); }
-}
-export function nestFront(g) { const r = rng(9); g.lineCap = 'round'; for (let i = 0; i < 26; i++) { const a = i / 26 * Math.PI + (r() - .5) * .2; twig(g, r, a, Math.cos(a) * 15.5, Math.sin(a) * 7 - 2); } }
-function twig(g, r, a, x, y) { const d = a + Math.PI / 2 + (r() - .5) * .9, l = 4 + r() * 3; g.strokeStyle = ['#a9764a', '#8a5a37', '#c99a62', '#6f4630'][Math.floor(r() * 4)]; g.lineWidth = 2.2; g.beginPath(); g.moveTo(x - Math.cos(d) * l, y - Math.sin(d) * l * .5 - r() * 3); g.lineTo(x + Math.cos(d) * l, y + Math.sin(d) * l * .5 - r() * 3); g.stroke(); }
+export function nest(g) { g.drawImage(halo('#1c0a3a'), -27, -10, 58, 23); oval(g, 0, -2, 14.5, 7, '#4a2c1c'); if (pics.eggs) g.drawImage(pics.eggs, 0, 0, 392, 280, -28, -22, 56, 40); }
+export function nestFront(g) { if (pics.eggs) g.drawImage(pics.eggs, 392, 0, 392, 280, -28, -22, 56, 40); }
 
-const SHELL = { dragon: ['#fff4dc', '#f0c6a8', '#b9789a', '#b06a86'], feather: ['#ffffff', '#cfe6fb', '#86a9dc', '#6f8fc9'], hoof: ['#f4ffe6', '#bfe3b0', '#6aa88a', '#5b9478'] };
+const shell = (type, asleep) => made('egg' + type + !!asleep, 288, 352, (g, w, h) => {
+  const x = 784 + 288 * ['dragon', 'feather', 'hoof'].indexOf(type); if (!pics.eggs) { oval(g, 144, 190, 96, 124, '#ffe6c8'); return; } g.drawImage(pics.eggs, x, 0, w, h, 0, 0, w, h);
+  if (asleep) { g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgba(112,104,150,.72)'; g.fillRect(0, 0, w, h); }
+});
 export function egg(g, o = {}) {
-  const S = SHELL[o.type || 'dragon'];
-  const t = o.t || 0, p = o.p || 0, near = Math.max(0, p - .55) / .45, w = o.asleep ? 0 : Math.sin(t * (3 + near * 9)) * (.02 + near * .1) * (Math.sin(t * 1.1) > .1 - near ? 1 : .15);
-  g.save(); g.rotate(w);
-  if (!o.asleep && o.glow) { const l = g.createRadialGradient(0, -14, 3, 0, -14, 30); l.addColorStop(0, o.glow + 'bb'); l.addColorStop(1, o.glow + '00'); g.globalAlpha = .45 + .3 * Math.sin(t * 2.2); g.fillStyle = l; g.fillRect(-32, -46, 64, 64); g.globalAlpha = 1; }
-  const path = () => { g.beginPath(); g.moveTo(0, -31); g.bezierCurveTo(9, -31, 13.5, -17, 12.5, -10); g.bezierCurveTo(11, 1, -11, 1, -12.5, -10); g.bezierCurveTo(-13.5, -17, -9, -31, 0, -31); };
-  path(); g.strokeStyle = '#4a2c5e'; g.lineWidth = 2.4; g.stroke(); const s = g.createLinearGradient(-10, -30, 10, 0); s.addColorStop(0, o.asleep ? '#d9d3e4' : S[0]); s.addColorStop(.6, o.asleep ? '#b3aac6' : S[1]); s.addColorStop(1, o.asleep ? '#857b9d' : S[2]); g.fillStyle = s; g.fill();
-  g.save(); g.clip(); g.globalAlpha = .55; const r = rng(o.seed || 3); const mark = () => o.asleep ? '#7b7193' : r() < .3 && o.glow ? o.glow : S[3];
-  if (o.type === 'feather') for (let i = 0; i < 9; i++) leaf(g, -9 + (i % 3) * 8 + (i > 2 && i < 6 ? 3 : 0), -6 - Math.floor(i / 3) * 8, 8, 2.400, -.9, mark());
-  else if (o.type === 'hoof') { g.lineWidth = 2; for (const [x, y, q] of [[-5, -8, 4], [5, -14, 4.500], [-4, -20, 3.500], [6, -4, 2.500], [2, -26, 2.500]]) { g.strokeStyle = mark(); g.beginPath(); for (let a = 0; a < 9; a += .4) { const d = q * (1 - a / 10); g.lineTo(x + Math.cos(a) * d, y + Math.sin(a) * d); } g.stroke(); } }
-  else for (let row = 0; row < 5; row++) for (let i = -2; i < 3; i++) { const x = i * 7 + (row % 2) * 3.5, y = -5 - row * 5.6; g.beginPath(); g.arc(x, y, 3.8, Math.PI * .1, Math.PI * .9); g.strokeStyle = o.asleep ? '#7b7193' : r() < .3 && o.glow ? o.glow : S[3]; g.lineWidth = 1.5; g.stroke(); } g.globalAlpha = .7; oval(g, -5, -22, 2.4, 4.6, '#fff', .3); g.restore();
-  if (p > .6) { g.strokeStyle = '#4a2c5e'; g.lineWidth = 1.5; g.lineJoin = 'miter'; g.beginPath(); const n = Math.ceil((p - .6) / .4 * 6); g.moveTo(-11, -15); for (let i = 1; i <= n; i++) g.lineTo(-11 + i * 3.7, -15 + (i % 2 ? -4 : 2)); g.stroke(); }
+  const t = o.t || 0, p = Math.min(1, o.p || 0), near = Math.max(0, p - .55) / .45, w = (o.asleep ? 0 : Math.sin(t * (3 + near * 9)) * (.02 + near * .1) * (Math.sin(t * 1.1) > .1 - near ? 1 : .15)) + (o.nudge || 0) * Math.sin(t * 30) * .2;
+  if (!o.asleep && o.glow) { const k = 74 + near * 26 + Math.sin(t * 2.2) * 5; g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha *= .42 + near * .35; g.drawImage(halo(o.glow), -k / 2, -16 - k / 2, k, k); g.restore(); }
+  g.save(); g.rotate(w); g.drawImage(shell(o.type || 'dragon', o.asleep), -18, -36, 36, 44);
+  if (p > .6) { const n = Math.ceil((p - .6) / .4 * 7), line = (c, q) => { g.strokeStyle = c; g.lineWidth = q; g.lineJoin = 'miter'; g.beginPath(); g.moveTo(-11.500, -16); for (let i = 1; i <= n; i++) g.lineTo(-11.500 + i * 3.300, -16 + (i % 2 ? -4 : 2.500)); g.stroke(); }; line((o.glow || '#fff3c0') + 'cc', 4); line('#3a1c40', 1.4); }
   g.restore();
+}
+// A creature with light on it, painted on a canvas of its own. face is 1 for right, -1 for left.
+export const BOX = { x: -78, y: -126, w: 156, h: 146 };
+export function lit(c, kind, stage, o, face, k) {
+  const W = Math.ceil(BOX.w * k), H = Math.ceil(BOX.h * k); if (c.width !== W || c.height !== H) { c.width = W; c.height = H; } const g = c.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, W, H); g.setTransform(k * face, 0, 0, k, -BOX.x * k, -BOX.y * k); creature(g, kind, stage, o);
+  const s = AGE[stage].s, w = 96 * s, h = 104 * s; g.setTransform(k, 0, 0, k, -BOX.x * k, -BOX.y * k); light(g, -w * .55, -h, w * 1.1, h * 1.08); return c;
 }

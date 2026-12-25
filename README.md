@@ -3,7 +3,7 @@
 A game about hatching mythical creatures and shaping a floating island for them to live on.
 For phone and desktop browsers.
 
-**Version 0.3, a bigger family:** twelve kinds of land and twelve creatures, from dragons to the phoenix, unicorn and
+**Version 0.4:** twelve kinds of land and twelve creatures, from dragons to the phoenix, unicorn and
 qilin. They walk, fly, swim, nap, visit, play chase and show off. Love, combat and playing with a friend
 come later: see [PLAN.md](PLAN.md).
 
@@ -16,7 +16,9 @@ Pages, on GitHub and deploy from `main`.
 
 ## How it works
 
-- **The land decides what hatches.** Shape the 9 tiles around an egg; the most common land there picks the creature. There are
+- **Hatching is simple.** Tap Place egg, pick who should hatch, and tap Place egg here. The game shapes the land for you.
+  Tap the egg to warm it and hatch it sooner.
+- **The land decides what hatches,** if you would rather do it by hand. Shape the 9 tiles around an egg; the most common land there picks the creature. There are
   dragon, feathered and hoofed eggs, with four creatures in each.
 - **Shaping is free** and can be undone. Raise, lower, wet, dry, warm or cool a tile. The Book shows all twelve kinds.
 - **Homes grow.** A creature needs 4 tiles of its own land within 2 tiles of its nest, then 6, then 8.
@@ -47,10 +49,16 @@ Pages, on GitHub and deploy from `main`.
 
     node test/play.mjs
     node test/family.mjs
+    python3 test/page.py
 
 Scripted players try every corner layout and hatching order, checking that the four dragons can always share the first
 island but that not every layout works. Careless players check that nobody gets stuck and that saves still load. Twelve simulated
 hours of dragon life check that every activity happens and that nobody wanders off the island.
 `family.mjs` finds islands where all twelve creatures are content, for different sets of wishes.
+
+## Art
+
+The land, eggs, nests, clouds and island rock are described as maths in `tools/bake.c`. After changing it, run
+`python3 tools/bake.py`, which rewrites `art/`. It needs gcc and Pillow and takes about three minutes.
 
 Fonts: Grenze Gotisch and Alegreya Sans, under the Open Font License in `fonts/`.

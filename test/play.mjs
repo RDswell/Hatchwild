@@ -122,3 +122,14 @@ console.log('ok  0.1 saves, trust, snacks');
   for (const k of ['napping', 'flying', 'swimming', 'playing chase', 'nuzzling a friend', 'play fighting', 'showing off', 'eating', 'sulking', 'out for a walk']) assert.ok(did[k], 'never seen ' + k); assert.ok(ate > called * .6, `${ate} of ${called} snacks`);
   console.log(`ok  12 hours of dragon life: ${ate} snacks eaten, ${visited.size} places sat in`);
 }
+
+// 8. The simple way: pick a creature, take the suggested spot, let the game shape the land. Nobody touches a brush.
+{
+  let four = 0, kept = 0, total = 0, born = 0;
+  for (const [i, o] of orders.entries()) {
+    const s = G.newGame(i + 1); if (i % 2) s.size = 8;
+    for (const k of o) { const was = G.save(s), p = G.plan(s, k); assert.equal(G.save(s), was, 'planning must change nothing'); assert.ok(p, 'no spot for ' + k); s.eggs.dragon = 1; const n = G.place(s, p.x, p.y); G.prepare(s, p.x, p.y, CREATURES[k].land); assert.equal(G.preview(s, n.x, n.y).kind, k); for (let j = 0; j < 400 && !n.kind; j++) { G.warmEgg(s, n); G.tick(s, 1); } if (n.kind === k) born++; }
+    G.away(s, 3600); const ok = s.nests.filter(n => n.kind && G.home(s, n).ok).length; kept += ok; total += 4; if (ok === 4) four++;
+  }
+  console.log(`ok  the simple way hatches ${born} of ${total} as chosen, and leaves ${kept} content once grown; all four on ${four} of ${orders.length} islands`); assert.equal(born, total); assert.ok(kept / total > .8);
+}

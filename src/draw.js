@@ -12,8 +12,8 @@ const SHOW = {
 export const iso = (x, y) => [(x - y) * HW, (x + y) * HH];
 
 export class View {
-  constructor(canvas) { this.c = canvas; this.g = canvas.getContext('2d'); this.cam = { x: 0, y: 0, z: 1 }; this.bits = []; this.was = []; this.pop = []; this.shift = 0; this.calm = matchMedia('(prefers-reduced-motion:reduce)').matches; this.clouds = Array.from({ length: 9 }, (_, i) => ({ x: (i * .37) % 1, y: .08 + (i * .61) % .9, s: .5 + (i * .43) % .9, v: .6 + (i * .29) % .7 })); this.resize(); }
-  resize(most = this.d || 2.5) { this.d = Math.min(most, devicePixelRatio || 1); this.w = innerWidth; this.h = innerHeight; this.c.width = this.w * this.d; this.c.height = this.h * this.d; this.sky = null; }
+  constructor(canvas) { this.c = canvas; this.g = canvas.getContext('2d'); this.cam = { x: 0, y: 0, z: 1 }; this.bits = []; this.was = []; this.pop = []; this.shift = 0; this.calm = matchMedia('(prefers-reduced-motion:reduce)').matches; this.clouds = Array.from({ length: 8 }, (_, i) => ({ x: (i * .37) % 1, y: .08 + (i * .61) % .9, s: .5 + (i * .43) % .9, v: .6 + (i * .29) % .7 })); this.resize(); }
+  resize(most = this.d || 2) { this.d = Math.min(most, devicePixelRatio || 1); this.w = innerWidth; this.h = innerHeight; this.c.width = this.w * this.d; this.c.height = this.h * this.d; this.sky = this.vig = null; }
   // Fit the whole island in the space the panels leave free
   fit(s, top = 120, bottom = 170) {
     const w = s.size * HW * 2 + 24, h = s.size * HH * 2 + 120, room = Math.max(200, this.h - top - bottom);
@@ -57,28 +57,44 @@ export class View {
   float(x, y, text, color = '#ffe07a') { this.bit({ x, y, vy: -20, text, color, life: 1.6, big: 1 }); }
 
   drawSky(t) {
-    const { g, w, h } = this;
-    if (!this.sky) { const l = this.sky = g.createLinearGradient(0, 0, 0, h); l.addColorStop(0, '#5a4fa3'); l.addColorStop(.42, '#a072bd'); l.addColorStop(.75, '#f0a0a4'); l.addColorStop(1, '#ffd3a1'); }
+    const { g, w, h } = this, drift = this.calm ? 0 : t, big = Math.max(w, h);
+    if (!this.sky) { const l = this.sky = g.createLinearGradient(0, 0, 0, h); l.addColorStop(0, '#4a4aa8'); l.addColorStop(.35, '#8a6cc4'); l.addColorStop(.62, '#e08fb4'); l.addColorStop(.82, '#ffbf9a'); l.addColorStop(1, '#ffe2b0'); }
     g.fillStyle = this.sky; g.fillRect(0, 0, w, h);
-    const sun = g.createRadialGradient(w * .78, h * .8, 10, w * .78, h * .8, h * .5); sun.addColorStop(0, '#fff3cbcc'); sun.addColorStop(.2, '#ffe0a566'); sun.addColorStop(1, '#ffe0a500'); g.fillStyle = sun; g.fillRect(0, 0, w, h);
-    for (const [i, c] of this.clouds.entries()) {
-      const span = w + 360, x = ((c.x * span + (this.calm ? 0 : t * 5 * c.v) - this.cam.x * .12 * c.v) % span + span) % span - 180, y = c.y * h - this.cam.y * .1 * c.v, r = 34 * c.s;
-      g.fillStyle = c.y > .6 ? '#fff2e455' : '#ffe6f536'; g.beginPath(); for (const [dx, dy, k] of [[0, 0, 1], [-1.2, .3, .7], [1.15, .25, .8], [2.1, .45, .5], [-2.1, .5, .45]]) { g.moveTo(x + dx * r + r * k, y + dy * r); g.arc(x + dx * r, y + dy * r, r * k, 0, TAU); } g.rect(x - r * 2.2, y + r * .4, r * 4.4, r * .55); g.fill();
+    g.save(); g.globalAlpha = .75; g.drawImage(A.halo('#ffc98a'), w * .1 - big * .5, h * .74 - big * .5, big, big); g.globalAlpha = .95; g.drawImage(A.halo('#fff1cc'), w * .1 - big * .13, h * .74 - big * .13, big * .26, big * .26); g.restore();
+    const cl = A.pic('clouds'); if (cl) for (const [i, c] of this.clouds.entries()) {
+      const W = 150 + 190 * c.s, H = W / 2, span = w + W * 2, x = ((c.x * span + drift * 5 * c.v - this.cam.x * .12 * c.v) % span + span) % span - W, y = c.y * h - this.cam.y * .1 * c.v - H * .5; g.globalAlpha = .3 + .55 * c.y; g.drawImage(cl, 0, (i % 3) * 320, 640, 320, x, y, W, H);
+      if (i === 2 || i === 5) this.farIsle(i, w * (i === 2 ? .86 : .1) - this.cam.x * .05, h * (i === 2 ? .2 : .36) - this.cam.y * .05 + Math.sin(drift * .4 + i) * 5, i === 2 ? .32 : .2);
     }
+    g.globalAlpha = 1;
   }
-  drawUnder(s) { // the rock the island floats on
-    const g = this.g, n = s.size, r = G.rng(s.seed + n), L = [-n * HW, (n - 1) * HH + 13], R = [n * HW, L[1]], B = [0, (2 * n - 1) * HH + 13], tip = [8, B[1] + n * 15];
-    const side = (P, base, dark) => {
-      const N = 6, edge = Array.from({ length: N + 1 }, (_, i) => { const k = i / N, bx = P[0] * (1 - k), by = P[1] + (B[1] - P[1]) * k, d = Math.sin(Math.min(1, k * .62 + .06) * Math.PI / 2) * n * 15 * (.75 + (i % 2) * .3 + r() * .15); return [[bx, by], [bx * .86 + 8 * k, by + d]]; }); edge[N][1] = tip;
-      for (let i = 0; i < N; i++) { const [a, c] = edge[i], [b, d] = edge[i + 1]; g.beginPath(); g.moveTo(...a); g.lineTo(...b); g.lineTo(b[0], b[1]); g.lineTo(...d); g.lineTo(...c); g.closePath(); g.fillStyle = i % 2 ? base : dark; g.fill(); g.strokeStyle = g.fillStyle; g.lineWidth = 1; g.stroke(); }
-    };
-    side(L, '#8c5f63', '#7d5259'); side(R, '#643f51', '#573546');
+  farIsle(i, x, y, k) { // little islands in the distance, pale with haze
+    this.isles ||= {}; let c = this.isles[i]; if (!c) {
+      c = this.isles[i] = document.createElement('canvas'); c.width = 520; c.height = 520; const q = c.getContext('2d'); q.scale(2, 2); q.translate(130, 70); const rock = A.pic('rock'); if (rock) q.drawImage(rock, -98, 43, 195, 108);
+      const lands = i === 2 ? ['meadow', 'crag', 'jungle', 'meadow', 'lake', 'jungle', 'meadow', 'meadow', 'lake'] : ['snowpeak', 'snowywood', 'snowpeak', 'snowywood', 'frostfield', 'ice', 'snowpeak', 'ice', 'ice']; for (let d = 0; d < 5; d++) for (let a = 0; a < 3; a++) { const b = d - a; if (b < 0 || b > 2) continue; const [u, v] = iso(a, b); A.tile(q, lands[b * 3 + a], a + b, false, u - A.OX, v - A.OY); }
+      q.setTransform(1, 0, 0, 1, 0, 0); q.globalCompositeOperation = 'source-atop'; q.fillStyle = 'rgba(176,140,206,.52)'; q.fillRect(0, 0, 520, 520);
+    }
+    const g = this.g; g.globalAlpha = .9; g.drawImage(c, x - 260 * k, y - 140 * k, 520 * k, 520 * k);
+  }
+  drawUnder(s) { // the rock the island floats on, rendered for ten tiles and scaled to fit
+    const g = this.g, k = s.size / 10, rock = A.pic('rock'); if (rock) g.drawImage(rock, -325 * k, (s.size - 1) * HH + 12 - 6 * k, 650 * k, 360 * k);
+  }
+  // Water running over the island's edge, foam where water meets land
+  water(s, x, y, px, py, up, t) {
+    const g = this.g, wet = (a, b) => G.inside(s, a, b) && ['lake', 'hotspring', 'ice'].includes(G.landAt(s, a, b)), T = this.calm ? 0 : t, cy = py - up;
+    g.lineCap = 'round'; for (const [dx, dy, sx] of [[-1, 0, -1], [0, -1, 1]]) if (G.inside(s, x + dx, y + dy) && !wet(x + dx, y + dy)) { const w = 1.5 + Math.sin(T * 1.6 + x * 2 + y) * 1; g.strokeStyle = '#ffffffa8'; g.lineWidth = 1.7; g.beginPath(); g.moveTo(sx * 1 + px, cy - HH + 2 + w); g.quadraticCurveTo(px + sx * HW * .5, cy - HH * .5 + 3 + w + Math.sin(T * 2 + x) * .8, px + sx * (HW - 3), cy + w * .6); g.stroke(); }
+    for (const [out, sx] of [[x === s.size - 1, 1], [y === s.size - 1, -1]]) if (out) {
+      const at = k => [px + sx * HW * (1 - k), cy + HH * k], [ax, ay] = at(.01), [bx, by] = at(.99), fall = 92, l = g.createLinearGradient(0, ay, 0, by + fall); l.addColorStop(0, '#5cc0ee'); l.addColorStop(.35, '#a5e2fbdd'); l.addColorStop(1, '#ffffff00');
+      g.fillStyle = l; g.beginPath(); g.moveTo(ax, ay); g.lineTo(bx, by); g.quadraticCurveTo(bx + sx * 3, by + 8, bx + sx * 4, by + fall); g.lineTo(ax + sx * 2, ay + fall * .9); g.quadraticCurveTo(ax + sx * 5, ay + 10, ax, ay); g.fill();
+      for (let i = 0; i < 6; i++) { const [u, v] = at(.2 + i * .12), f = (T * 1.5 + i * .37) % 1; g.strokeStyle = '#ffffff'; g.globalAlpha = .75 * Math.sin(f * Math.PI); g.lineWidth = 1.6; g.beginPath(); g.moveTo(u + sx * 3, v + 6 + f * 58); g.lineTo(u + sx * 3.500, v + 18 + f * 62); g.stroke(); } g.globalAlpha = 1;
+      g.strokeStyle = '#ffffffcc'; g.lineWidth = 2; g.beginPath(); g.moveTo(ax, ay); g.lineTo(bx, by); g.stroke();
+      if (!this.calm && Math.random() < .12) this.bit({ x: (ax + bx) / 2 + (Math.random() - .5) * 26, y: by + 72, vy: -5, vx: (Math.random() - .5) * 14, color: '#fff', a: .4, grow: 1, r: 4, life: 1.6 });
+    }
   }
   ring(x, y, up, color, fill, k = .94) { const g = this.g; g.beginPath(); g.moveTo(x, y - up - HH * k); g.lineTo(x + HW * k, y - up); g.lineTo(x, y - up + HH * k); g.lineTo(x - HW * k, y - up); g.closePath(); if (fill) { g.fillStyle = fill; g.fill(); } if (color) { g.strokeStyle = color; g.lineWidth = 2; g.stroke(); } }
 
   // ui: { sel: nest or null, tile, place: {x,y,ok,kind,moving}, hover }
   draw(s, ui, t, dt) {
-    const { g, cam, d } = this; g.setTransform(d, 0, 0, d, 0, 0); this.drawSky(t);
+    const { g, cam, d } = this; this.tickN = (this.tickN || 0) + 1; this.now = t; g.setTransform(d, 0, 0, d, 0, 0); this.drawSky(t);
     g.save(); g.translate(this.w / 2, this.h / 2 - this.shift); g.scale(cam.z, cam.z); g.translate(-cam.x, -cam.y);
     this.drawUnder(s);
     const who = s.nests.filter(n => n.kind && n !== ui.place?.moving && ui.life?.of(n)).map(n => ({ n, a: ui.life.of(n) })).sort((p, q) => p.a.x + p.a.y - q.a.x - q.a.y), high = who.filter(m => m.a.fly && m.a.leg), low = who.filter(m => !high.includes(m)), all = [...who]; if (ui.place) { high.length = 0; low.length = 0; }
@@ -86,8 +102,9 @@ export class View {
     for (let k = 0; k <= s.size * 2 - 2; k++) for (let x = Math.max(0, k - s.size + 1); x <= Math.min(k, s.size - 1); x++) {
       const y = k - x, i = y * G.MAX + x, land = G.landAt(s, x, y), [px, py] = iso(x, y), n = G.nestAt(s, x, y), ghost = ui.place && ui.place.x === x && ui.place.y === y, flat = (n && n !== hide) || ghost, up = A.lift(land);
       if (this.was[i] !== land) { if (this.was[i]) { this.pop[i] = t; const c = land === 'volcano' ? '#ffb14d' : '#e4dcd4'; for (let q = 0; q < 5; q++) this.bit({ x: px + (Math.random() - .5) * 40, y: py - up + (Math.random() - .5) * 14, vy: -14 - Math.random() * 18, vx: (Math.random() - .5) * 24, color: c, life: .5, r: 2.5 }); } this.was[i] = land; }
-      const a = t - (this.pop[i] ?? -9), sq = a < .4 && !this.calm ? 1 + Math.sin(a / .4 * Math.PI) * .22 * (1 - a) : 1, v = (x * 7 + y * 13 + s.seed) % 6;
-      g.drawImage(A.tile(land, v, flat), px - A.OX, py - A.OY * sq + (sq - 1) * 30, A.TW, A.TH * sq);
+      const a = t - (this.pop[i] ?? -9), sq = a < .4 && !this.calm ? 1 + Math.sin(a / .4 * Math.PI) * .22 * (1 - a) : 1, v = (x * 7 + y * 13 + s.seed) % 4;
+      A.tile(g, land, v, flat, px - A.OX, py - A.OY * sq + (sq - 1) * 30, A.TW, A.TH * sq); if (land === 'lake') this.water(s, x, y, px, py, up, t);
+      if (land === 'volcano') { const q = 58 + (this.calm ? 0 : Math.sin(t * 2.3 + x * 3 + y) * 7); g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = flat ? .16 : .34; g.drawImage(A.halo('#ff7a2a'), px - q / 2, py - up - (flat ? 4 : 27) - q / 2, q, q); g.restore(); }
       if (!this.calm) this.ambient(land, px, py - up, dt, flat);
       if (sel?.kind && near(sel, x, y, G.REACH)) this.ring(px, py, up, land === want ? '#fff' : '#ffffff40', land === want ? '#ffffff30' : null);
       else if (sel?.kind && near(sel, x, y, G.SWAY)) this.ring(px, py, up, A.glow(sel.kind) + (sel.stage === 2 ? 'cc' : '55'), null, .9);
@@ -108,12 +125,20 @@ export class View {
       g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = .3; g.drawImage(c, 0, 0); g.restore();
       if (ui.place.x != null) { const p = ui.place, [a, b] = iso(p.x, p.y), top = b - A.lift(G.landAt(s, p.x, p.y)), hop = this.calm ? 0 : Math.abs(Math.sin(t * 3)) * 5; g.save(); g.translate(a, top); A.nest(g); g.save(); if (hide?.kind) A.creature(g, hide.kind, hide.stage, { t, seed: hide.id }); else A.egg(g, { t, seed: 3, type: p.egg, asleep: !p.kind, glow: A.glow(p.kind) }); g.restore(); A.nestFront(g); g.translate(0, -(hide?.kind ? [54, 72, 102][hide.stage] : 42) - hop); g.beginPath(); g.moveTo(-8, -9); g.lineTo(8, -9); g.lineTo(0, 1); g.closePath(); g.fillStyle = '#fff'; g.fill(); g.restore(); }
     }
-    for (const b of this.bits) { b.age += dt; if (b.age < 0) continue; b.vy += b.g * dt; b.x += b.vx * dt; b.y += b.vy * dt; const k = 1 - b.age / b.life; if (k <= 0) continue; g.globalAlpha = Math.min(1, k * 1.6) * (b.a || 1); g.fillStyle = b.color; if (b.heart) { const q = b.r; g.beginPath(); g.moveTo(b.x, b.y + q); g.bezierCurveTo(b.x - q * 2, b.y - q * .3, b.x - q, b.y - q * 1.5, b.x, b.y - q * .4); g.bezierCurveTo(b.x + q, b.y - q * 1.5, b.x + q * 2, b.y - q * .3, b.x, b.y + q); g.fill(); } else if (b.ring) { g.strokeStyle = b.color; g.lineWidth = 1.3; g.beginPath(); g.arc(b.x, b.y, b.r + 1, 0, TAU); g.stroke(); } else if (b.text) { g.font = `800 ${b.big ? 17 : 14}px "Alegreya Sans",sans-serif`; g.textAlign = 'center'; g.fillText(b.text, b.x, b.y); } else { g.beginPath(); g.arc(b.x, b.y, b.r * (b.grow ? 2 - k : k), 0, TAU); g.fill(); } }
-    g.globalAlpha = 1; this.bits = this.bits.filter(b => b.age < b.life); g.restore();
+    for (const b of this.bits) { b.age += dt; if (b.age < 0) continue; b.vy += b.g * dt; b.x += b.vx * dt; b.y += b.vy * dt; const k = 1 - b.age / b.life; if (k <= 0) continue; g.globalAlpha = Math.min(1, k * 1.6) * (b.a || 1); g.fillStyle = b.color; if (b.heart) { const q = b.r; g.beginPath(); g.moveTo(b.x, b.y + q); g.bezierCurveTo(b.x - q * 2, b.y - q * .3, b.x - q, b.y - q * 1.5, b.x, b.y - q * .4); g.bezierCurveTo(b.x + q, b.y - q * 1.5, b.x + q * 2, b.y - q * .3, b.x, b.y + q); g.fill(); } else if (b.chip) { g.save(); g.translate(b.x, b.y); g.rotate(b.spin * b.age); g.beginPath(); g.moveTo(-b.r, -b.r * .6); g.lineTo(b.r * .3, -b.r); g.lineTo(b.r, b.r * .4); g.lineTo(-b.r * .4, b.r); g.fill(); g.restore(); } else if (b.ring) { g.strokeStyle = b.color; g.lineWidth = 1.3; g.beginPath(); g.arc(b.x, b.y, b.r + 1, 0, TAU); g.stroke(); } else if (b.text) { g.font = `800 ${b.big ? 17 : 14}px "Alegreya Sans",sans-serif`; g.textAlign = 'center'; g.fillText(b.text, b.x, b.y); } else { g.beginPath(); g.arc(b.x, b.y, b.r * (b.grow ? 2 - k : k), 0, TAU); g.fill(); } }
+    g.globalAlpha = 1; this.bits = this.bits.filter(b => b.age < b.life);
+    for (const n of s.nests) { const b = this.births?.[n.id]; if (b === undefined) continue; const q = (t - b) / 1.8; if (q > 1) { delete this.births[n.id]; continue; } const [x, y] = iso(n.x, n.y), Y = y - A.lift(G.landAt(s, n.x, n.y)) - 16, k = Math.sin(Math.min(1, q * 1.3) * Math.PI); // light bursting from a hatching egg
+      g.save(); g.translate(x, Y); g.globalCompositeOperation = 'lighter'; g.globalAlpha = k * .9; const w = 170 + q * 90; g.drawImage(A.halo('#fff2c0'), -w / 2, -w / 2, w, w); g.rotate(t * .5); const ray = g.createRadialGradient(0, 0, 8, 0, 0, 125); ray.addColorStop(0, 'rgba(255,246,207,.75)'); ray.addColorStop(1, 'rgba(255,246,207,0)'); g.fillStyle = ray; g.globalAlpha = k * .7; for (let i = 0; i < 9; i++) { g.rotate(TAU / 9); g.beginPath(); g.moveTo(0, 0); g.lineTo(120, -11 - (i % 3) * 4); g.lineTo(120, 11 + (i % 2) * 6); g.fill(); } g.restore(); }
+    g.restore(); this.frame();
   }
+  frame() { // darken the corners a touch, to draw the eye in
+    const { g, w, h } = this; if (!this.vig) { const l = this.vig = g.createRadialGradient(w / 2, h * .48, Math.min(w, h) * .45, w / 2, h * .48, Math.max(w, h) * .75); l.addColorStop(0, 'rgba(40,14,80,0)'); l.addColorStop(1, 'rgba(40,14,80,.34)'); } g.fillStyle = this.vig; g.fillRect(0, 0, w, h);
+  }
+  hatch(n, color) { (this.births ||= {})[n.id] = this.now; const [x, y] = iso(n.x, n.y); for (let i = 0; i < 26; i++) { const a = Math.random() * TAU, v = 40 + Math.random() * 90; this.bit({ x, y: y - 24, vx: Math.cos(a) * v, vy: Math.sin(a) * v * .6 - 80, g: 210, color: i % 3 ? '#fff4dc' : color, chip: 1, r: 3 + Math.random() * 3, life: .9 + Math.random() * .5, spin: Math.random() * 9 }); } for (let i = 0; i < 18; i++) this.bit({ x: x + (Math.random() - .5) * 50, y: y - 10, vy: -26 - Math.random() * 40, color, r: 2 + Math.random() * 2, life: 1.8, age: -.3 - Math.random() * .6 }); }
+  nudge(n) { (this.nudges ||= {})[n.id] = this.now; }
   ambient(land, x, y, dt, flat) {
     const go = rate => Math.random() < rate * dt;
-    if (land === 'volcano' && !flat) { if (go(.35)) this.bit({ x, y: y - 26, vy: -26, vx: (Math.random() - .5) * 18, g: 14, color: '#ffc45c', life: 1.4, r: 1.6 }); if (go(.25)) this.bit({ x, y: y - 27, vy: -11, vx: 3, color: '#5b4657', a: .45, grow: 1, life: 2.6, r: 3.4 }); }
+    if (land === 'volcano' && !flat) { if (go(.35)) this.bit({ x, y: y - 28, vy: -26, vx: (Math.random() - .5) * 18, g: 14, color: '#ffc45c', life: 1.4, r: 1.6 }); if (go(.25)) this.bit({ x, y: y - 27, vy: -11, vx: 3, color: '#5b4657', a: .45, grow: 1, life: 2.6, r: 3.4 }); }
     if (land === 'hotspring' && go(.4)) this.bit({ x: x + (Math.random() - .5) * 26, y, vy: -10, color: '#fff', a: .35, grow: 1, life: 2, r: 3 });
     if ((land === 'snowywood' || land === 'snowpeak') && go(.3)) this.bit({ x: x + (Math.random() - .5) * 50, y: y - 45, vy: 17, vx: 5, color: '#fff', life: 2.4, r: 1.5 });
     if ((land === 'lake' || land === 'ice') && go(.22)) this.bit({ x: x + (Math.random() - .5) * 36, y: y + (Math.random() - .5) * 12, color: '#fff', life: .8, r: 1.6 });
@@ -121,7 +146,7 @@ export class View {
   }
   nest(s, n, t) {
     const g = this.g; A.nest(g); if (n.kind) return A.nestFront(g);
-    const k = G.preview(s, n.x, n.y, n.egg).kind; A.egg(g, { type: n.egg, t: this.calm ? 0 : t, seed: n.id * 11, p: n.p / n.need, asleep: !k, glow: A.glow(k) }); A.nestFront(g); this.bar(-46, n.p / n.need, k ? '#ffe07a' : '#b3aac6');
+    const k = G.preview(s, n.x, n.y, n.egg).kind; A.egg(g, { type: n.egg, t: this.calm ? 0 : t, seed: n.id * 11, p: n.p / n.need, asleep: !k, glow: A.glow(k), nudge: Math.max(0, 1 - (t - (this.nudges?.[n.id] ?? -9)) * 2.500) }); A.nestFront(g); this.bar(-46, n.p / n.need, k ? '#ffe07a' : '#b3aac6');
   }
   dragon(s, n, a, t, life) {
     const g = this.g, [x, y] = iso(a.x, a.y), ok = !a.sad, tall = [46, 64, 94][n.stage] * (a.pose === 'sleep' ? .62 : a.pose === 'swim' ? .8 : 1), floor = life.ground(s, Math.round(a.x), Math.round(a.y)), wet = CREATURES[a.kind].walks === 'water' && ['lake', 'hotspring'].includes(G.landAt(s, Math.round(a.x), Math.round(a.y)));
@@ -129,7 +154,10 @@ export class View {
     if (pose !== 'swim') { g.save(); g.translate(x, y - (a.leg ? Math.min(floor, a.z) : a.z)); A.shadow(g, n.stage, Math.max(0, a.z - floor)); g.restore(); }
     g.save(); g.translate(x, y - a.z + (pose === 'swim' ? 7 : 0));
     if (pose === 'swim') { g.strokeStyle = '#ffffff99'; g.lineWidth = 1.5; const q = (t * .8 + n.id * .3) % 1; g.globalAlpha = 1 - q; g.beginPath(); g.ellipse(0, -7, (16 + q * 16) * [.6, .85, 1.1][n.stage], (6 + q * 6) * [.6, .85, 1.1][n.stage], 0, 0, TAU); g.stroke(); g.globalAlpha = 1; }
-    g.save(); g.scale(a.face, 1); A.creature(g, n.kind, n.stage, { t: this.calm ? 0 : t, seed: n.id, pose, step: a.leg ? a.leg.k * Math.max(1, Math.round(a.leg.d * [2, 1.4, 1][n.stage])) : 0, sad: a.sad, hop: a.hop, mouth: a.mouth, shut: a.shut, flap: a.flap }); g.restore();
+    const res = Math.min(3, Math.max(.6, this.cam.z * this.d)), slot = (this.cells ||= new Map()).get(n.id) || { c: document.createElement('canvas'), n: 0 }; this.cells.set(n.id, slot);
+    // Each one is repainted every other frame, taking turns, which halves the work
+    if (!slot.key || slot.key !== n.kind + n.stage + pose + a.face + res.toFixed(2) || (this.tickN + n.id) % 2 === 0) { slot.key = n.kind + n.stage + pose + a.face + res.toFixed(2); A.lit(slot.c, n.kind, n.stage, { t: this.calm ? 0 : t, seed: n.id, pose, step: a.leg ? a.leg.k * Math.max(1, Math.round(a.leg.d * [2, 1.4, 1][n.stage])) : 0, sad: a.sad, hop: a.hop, mouth: a.mouth, shut: a.shut, flap: a.flap }, a.face, res); }
+    const born = this.births?.[n.id], q = born === undefined ? 1 : Math.min(1, (t - born) / .7), grow = q < 1 ? q < .35 ? 0 : 1 - Math.pow(1 - (q - .35) / .65, 3) * Math.cos((q - .35) * 9) : 1; if (grow > 0) g.drawImage(slot.c, A.BOX.x * grow, A.BOX.y * grow, A.BOX.w * grow, A.BOX.h * grow);
     if (home) A.nestFront(g);
     if (!ok) { g.fillStyle = '#fff'; g.beginPath(); g.ellipse(0, -tall - 9, 10, 9, 0, 0, TAU); g.moveTo(-4, -tall - 2); g.lineTo(0, -tall + 5); g.lineTo(4, -tall - 2); g.fill(); g.fillStyle = '#c4304e'; g.font = '800 14px "Alegreya Sans",sans-serif'; g.textAlign = 'center'; g.fillText('!', 0, -tall - 4.4); }
     else if (n.stage < 2) this.bar(-tall, n.p / G.GROW[n.stage], A.glow(n.kind));

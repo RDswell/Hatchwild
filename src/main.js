@@ -32,10 +32,10 @@ const title = n => `${STAGES[n.stage]} ${CREATURES[n.kind].name.toLowerCase()}`;
 function portrait(kind, stage, w, h, o = {}) {
   const c = el('canvas', { width: w * 2, height: h * 2 }), g = c.getContext('2d'), k = Math.min(w / 100, h / 118) * [1.9, 1.45, 1][stage] * 2; g.translate(w + 6 * k / 2, h * 2 - 7 * k); g.scale(k, k);
   if (o.dark) { g.globalAlpha = .75; g.shadowColor = '#1c1036'; const t = el('canvas', { width: c.width, height: c.height }), q = t.getContext('2d'); q.setTransform(g.getTransform()); A.creature(q, kind, stage, { t: 1 }); q.setTransform(1, 0, 0, 1, 0, 0); q.globalCompositeOperation = 'source-in'; q.fillStyle = '#1c1036'; q.fillRect(0, 0, t.width, t.height); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(t, 0, 0); }
-  else A.creature(g, kind, stage, { t: 1, ...o }); return c;
+  else { A.creature(g, kind, stage, { t: 1, ...o }); g.setTransform(1, 0, 0, 1, 0, 0); A.light(g, 0, 0, c.width, c.height); } return c;
 }
-function eggPic(w, h, kind, asleep, type) { const c = el('canvas', { width: w * 2, height: h * 2 }), g = c.getContext('2d'), k = h / 58 * 2; g.translate(w, h * 2 - 14 * k); g.scale(k, k); A.nest(g); A.egg(g, { asleep, type, glow: A.glow(kind), t: 1, seed: 3 }); A.nestFront(g); return c; }
-function landPic(land, w = 72, h = 66) { const c = el('canvas', { width: w * 2, height: h * 2 }), g = c.getContext('2d'); g.drawImage(A.tile(land, 0), 0, -22 * 2, w * 2, w * 2 * A.TH / A.TW); return c; }
+function eggPic(w, h, kind, asleep, type) { const c = el('canvas', { width: w * 2, height: h * 2 }), g = c.getContext('2d'), k = h / 60 * 2; g.translate(w, h * 2 - 18 * k); g.scale(k, k); A.nest(g); A.egg(g, { asleep, type, glow: A.glow(kind), t: 1, seed: 3 }); A.nestFront(g); return c; }
+function landPic(land, w = 72, h = 66) { const c = el('canvas', { width: w * 2, height: h * 2 }), g = c.getContext('2d'); A.tile(g, land, 0, false, 0, h * 2 - w * 2 * A.TH / A.TW, w * 2, w * 2 * A.TH / A.TW); return c; }
 
 // ---- dialogs ----
 function show(...kids) { $('card').replaceChildren(...kids.filter(Boolean)); $('veil').hidden = false; $('card').scrollTop = 0; $('card').focus({ preventScroll: true }); }
@@ -51,8 +51,8 @@ function trouble(n, h = G.home(s, n)) {
 }
 
 function hatched(n, first) {
-  const c = CREATURES[n.kind], big = portrait(n.kind, 0, 230, 200); big.className = 'big'; sfx('hatch');
-  show(big, el('h1', { textContent: n.name }), el('p', { textContent: `A ${c.name.toLowerCase()} has hatched!${first ? ` First of its kind: ${G.FIND_BONUS} Wonder.` : ''}` }), el('p', { textContent: `It lives on ${LAND_PLURAL[c.land]}. It needs ${G.HOME[0]} tiles of it within ${G.REACH} tiles of its nest, and more as it grows.` }), n.wish ? el('p', { textContent: `When it is older it will wish for ${WISHES[n.wish]}.` }) : null, btn('Welcome, ' + n.name, () => { hide(); pick(n); }, 'go'));
+  const c = CREATURES[n.kind], big = portrait(n.kind, 0, 230, 200); big.className = 'big'; sfx('love');
+  show(big, el('h1', { textContent: n.name }), el('p', { textContent: `Your first ${low(n.kind)}! It loves ${LAND_PLURAL[c.land]}.` }), el('p', { textContent: `+${G.FIND_BONUS} Wonder` }), btn('Welcome, ' + n.name, () => { hide(); pick(n); }, 'go'));
 }
 function won() { sfx('won'); show(gallery(DRAGONS), el('h1', { textContent: 'One island, four dragons' }), el('p', { textContent: 'Fire, frost, water and forest are all grown and content, side by side. Well done!' }), el('p', { textContent: 'Other creatures have heard about your island. Look under Eggs, and see if you can give all twelve a home.' }), btn('Keep playing', hide, 'go')); }
 function family() { sfx('won'); show(gallery(KINDS), el('h1', { textContent: 'A home for everyone' }), el('p', { textContent: 'Twelve creatures, friends and rivals alike, all grown and content on one small island. Very few keepers manage that.' }), btn('Keep playing', hide, 'go')); }
@@ -99,21 +99,24 @@ function sheet(force) {
   let key = '', build = null; const x = () => { const b = btn('', clearSel, 'x'); b.innerHTML = '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>'; b.setAttribute('aria-label', 'Close'); return b; };
   const head = (pic, name, sub) => el('div', { className: 'head' }, pic, el('div', {}, el('h2', { textContent: name }), el('p', { textContent: sub })), x());
   if (place) {
-    const p = place.x == null ? null : place, m = place.moving, type = m ? m.egg : place.egg, pv = p && G.preview(s, p.x, p.y, type), kind = pv?.kind;
-    key = ['place', p?.x, p?.y, place.ok, kind, pv?.land, pv?.count, m?.id, place.options.map(o => o.kind)].join();
+    const p = place.x == null ? null : place, m = place.moving, type = place.egg, kind = place.kind, q = place.test, know = kind && s.found[kind];
+    key = ['place', p?.x, p?.y, place.ok, kind, place.natural, q?.works, q?.upset.map(n => n.id), m?.id, place.options.map(o => o.kind)].join();
     build = () => {
-      let line, pic = eggPic(64, 64, kind, p && !kind, type);
-      if (m?.kind) { const h = p && place.ok && homeIf(m, p.x, p.y); pic = portrait(m.kind, m.stage, 64, 64); line = !p ? 'There is no free spot. Make more land first.' : !place.ok ? 'Too close to another nest. Leave a gap of one tile.' : h.ok ? `${m.name} would be content here.` : `Here ${trouble(m, h)}.`; }
-      else if (!p) line = 'There is no free spot for a nest. Make more land first.'; else if (!place.ok) line = 'Too close to another nest. Leave a gap of one tile.';
-      else if (kind) { if (!s.found[kind]) pic = portrait(kind, 0, 64, 64, { dark: true }); else pic = portrait(kind, 0, 64, 64); line = `Mostly ${LAND_PLURAL[pv.land]}. ${s.found[kind] ? `A ${low(kind)} will hatch here.` : 'Something new will hatch here!'}`; }
-      else line = `Mostly ${LAND_PLURAL[pv.land]}. It would sleep here. ${clue(type)}`;
-      const go = btn(m ? 'Move here' : 'Place egg here', confirmPlace, 'go'); go.disabled = !p || !place.ok;
-      const pickOne = place.options.length > 1 && !m ? el('div', { className: 'picks' }, ...place.options.map(o => { const b = btn('', () => putAt(o)); b.append(portrait(o.kind, 0, 48, 48, { dark: !s.found[o.kind] })); b.setAttribute('aria-label', s.found[o.kind] ? CREATURES[o.kind].name : 'Something new'); b.setAttribute('aria-pressed', o.kind === kind); return b; })) : null;
-      return [head(pic, m ? `Move ${m.name || 'the egg'}` : EGGS[type].name, line), pickOne, el('div', { className: 'btns' }, choice() && !m ? btn('Other eggs', nursery) : null, go)];
+      let line, pic, name, can = !!p && place.ok, word = m ? 'Move here' : 'Place egg here';
+      if (m?.kind) { const h = p && place.ok && homeIf(m, p.x, p.y); pic = portrait(m.kind, m.stage, 64, 64); name = `Move ${m.name}`; line = !p ? 'There is no free spot. Make more land first.' : !place.ok ? 'Too close to another nest.' : h.ok ? `${m.name} would be content here.` : `Here ${trouble(m, h)}.`; }
+      else {
+        pic = kind ? portrait(kind, 0, 64, 64, { dark: !know }) : eggPic(64, 64, null, true, type); name = know ? CREATURES[kind].name : EGGS[type].name; const land = kind && LAND_PLURAL[CREATURES[kind].land];
+        if (!p || !kind) { line = 'There is no free spot for a nest. Make more land first.'; can = false; } else if (!place.ok) line = 'Too close to another nest.';
+        else if (place.natural) line = know ? 'A perfect spot.' : 'A perfect spot for something new.'; else if (!q.works) { line = `The neighbours change the land here too much. Try another spot.`; can = false; }
+        else if (q.upset.length) { line = `Making ${land} here would upset ${say3(q.upset.map(n => n.name || 'another egg'))}.`; word = 'Place anyway'; } else line = `The land here will turn into ${land} for it.`;
+      }
+      const go = btn(word, confirmPlace, 'go'); go.disabled = !can;
+      const picks = place.options.length > 1 && !m?.kind ? el('div', { className: 'picks' }, ...place.options.map(o => { const b = btn('', () => { place.want = o.kind; putAt(o); }); b.append(portrait(o.kind, 0, 56, 56, { dark: !s.found[o.kind] })); b.setAttribute('aria-label', s.found[o.kind] ? CREATURES[o.kind].name : 'Something new'); b.setAttribute('aria-pressed', o.kind === kind); return b; })) : null;
+      return [head(pic, name, line), picks, el('div', { className: 'btns' }, choice() && !m ? btn('Other eggs', nursery) : null, go)];
     };
   } else if (sel && !sel.kind) {
     const pv = G.preview(s, sel.x, sel.y, sel.egg), left = Math.ceil(sel.need - sel.p); key = ['egg', sel.id, pv.land, pv.count, left].join();
-    build = () => [head(eggPic(64, 64, pv.kind, !pv.kind, sel.egg), pv.kind ? EGGS[sel.egg].name : 'Sleeping egg', pv.kind ? `Hatches in ${left >= 60 ? Math.ceil(left / 60) + ' min' : left + ' s'}. ${pv.count} ${LAND_PLURAL[pv.land]} around it, so ${s.found[pv.kind] ? `it will be a ${low(pv.kind)}` : 'it will be something new'}.` : `A ${EGGS[sel.egg].name.toLowerCase()} won't hatch on ${LAND_PLURAL[pv.land]}. Change the 9 tiles around it. ${clue(sel.egg)}`), el('div', { className: 'btns' }, btn('Move', () => startPlace(sel)))];
+    build = () => [head(eggPic(64, 64, pv.kind, !pv.kind, sel.egg), pv.kind ? EGGS[sel.egg].name : 'Sleeping egg', pv.kind ? `Hatches in ${left >= 60 ? Math.ceil(left / 60) + ' min' : left + ' s'}. ${pv.count} ${LAND_PLURAL[pv.land]} around it, so ${s.found[pv.kind] ? `it will be a ${low(pv.kind)}` : 'it will be something new'}.` : `A ${EGGS[sel.egg].name.toLowerCase()} won't hatch on ${LAND_PLURAL[pv.land]}. Tap Move to make it a home.`), pv.kind ? el('p', { textContent: 'Tap the egg to warm it and hatch it sooner.' }) : null, el('div', { className: 'btns' }, btn('Move', () => startPlace(sel)))];
   } else if (sel) {
     const n = sel, c = CREATURES[n.kind], h = G.home(s, n), pct = n.stage < 2 ? Math.floor(n.p / G.GROW[n.stage] * 100) : 100; key = ['dragon', n.id, n.stage, h.have, pct, n.name, naming, doing(life.of(n)), G.hearts(n), h.need, h.ok, h.granted, G.pay(s, n)].join();
     build = () => {
@@ -139,20 +142,23 @@ function sheet(force) {
 let pressing = false; $('sheet').addEventListener('pointerdown', () => pressing = true); for (const e of ['pointerup', 'pointercancel']) addEventListener(e, () => setTimeout(() => pressing = false));
 // What a home would be like after moving, counting the change in its own effect
 function homeIf(n, x, y) { const [a, b] = [n.x, n.y]; n.x = x; n.y = y; const h = G.home(s, n); n.x = a; n.y = b; return h; }
-// Work out every spot a nest could go, which of them are good, and the best one for each creature that could hatch
+// Work out every spot a nest could go, which are good already, and the best one for each creature the egg could be
 function survey() {
-  const p = place, m = p.moving, spots = new Map(), best = {}; p.free = [];
+  const p = place, m = p.moving, good = [], best = {}; p.free = [];
   const quiet = s.nests.filter(n => n !== m && n.wish === 'quiet');
   for (let y = 0; y < s.size; y++) for (let x = 0; x < s.size; x++) {
     if (!G.canNest(s, x, y, m)) continue; p.free.push({ x, y });
-    if (m?.kind) { if (homeIf(m, x, y).ok) spots.set(x + ',' + y, m.kind); continue; }
-    const v = G.preview(s, x, y, p.egg); if (!v.kind) continue; spots.set(x + ',' + y, v.kind);
+    if (m?.kind) { if (homeIf(m, x, y).ok) good.push([x + ',' + y, m.kind]); continue; }
+    const v = G.preview(s, x, y, p.egg); if (!v.kind) continue; const have = G.room(s, { x, y, kind: v.kind, stage: 0 }).have; if (have < G.HOME[0]) continue; good.push([x + ',' + y, v.kind]);
     // Prefer room to grow, and leave those who like quiet alone
-    const score = G.room(s, { x, y, kind: v.kind, stage: 0 }).have + v.count * .5 - (quiet.some(n => Math.max(Math.abs(n.x - x), Math.abs(n.y - y)) <= 3) ? 9 : 0) - Math.hypot(x - s.size / 2, y - s.size / 2) * .1;
+    const score = have + v.count * .5 - (quiet.some(n => Math.max(Math.abs(n.x - x), Math.abs(n.y - y)) <= 3) ? 9 : 0) - Math.hypot(x - s.size / 2, y - s.size / 2) * .1;
     if (!best[v.kind] || score > best[v.kind].score) best[v.kind] = { x, y, score, kind: v.kind };
   }
-  p.spots = spots; p.options = Object.values(best).sort((a, b) => !!s.found[a.kind] - !!s.found[b.kind] || b.score - a.score);
-  if (p.x != null) { p.ok = G.canNest(s, p.x, p.y, m); p.kind = m?.kind || G.preview(s, p.x, p.y, p.egg).kind; }
+  const now = JSON.stringify([s.high, s.wet, s.temp, s.size, s.nests.map(n => [n.x, n.y, n.kind, n.stage])]);
+  if (now !== p.seen && !m?.kind) { p.seen = now; p.options = Object.values(EGGS[p.egg].hatch).map(k => best[k] || G.plan(s, k, m)).filter(Boolean).sort((a, b) => !!s.found[a.kind] - !!s.found[b.kind] || !!a.make - !!b.make); }
+  if (!m?.kind && !p.options.some(o => o.kind === p.want)) p.want = p.options[0]?.kind;
+  p.spots = new Map(good.filter(g => m?.kind || g[1] === p.want));
+  if (p.x != null) { p.ok = G.canNest(s, p.x, p.y, m); p.kind = m?.kind || p.want; p.natural = p.spots.has(p.x + ',' + p.y); p.test = !m?.kind && p.want && p.ok && !p.natural ? G.trial(s, p.x, p.y, p.want, m) : null; }
 }
 function putAt(t) { if (!t) return; const moved = place.x !== t.x || place.y !== t.y; place.x = t.x; place.y = t.y; survey(); if (moved) sfx('tap'); sheet(); }
 // The allowed spot closest to a point on the island, so a finger never has to be exact
@@ -160,7 +166,7 @@ function nearest(wx, wy, reach = 1e9) {
   let hit = null, far = reach; for (const t of place.free) { const [a, b] = iso(t.x, t.y), d = Math.hypot(a - wx, (b - A.lift(G.landAt(s, t.x, t.y)) - wy) * 1.6); if (d < far) { far = d; hit = t; } } return hit;
 }
 function settle() { // start at the best spot
-  survey(); const m = place.moving, mid = t => Math.hypot(t.x - s.size / 2, t.y - s.size / 2); putAt(m || place.options[0] || [...place.free].sort((a, b) => mid(a) - mid(b))[0]);
+  survey(); const m = place.moving, mid = t => Math.hypot(t.x - s.size / 2, t.y - s.size / 2); if (m && !m.kind) { place.want = G.preview(s, m.x, m.y, m.egg).kind || place.want; } putAt(m || place.options[0] || [...place.free].sort((a, b) => mid(a) - mid(b))[0]);
 }
 // While placing, the view moves in close and follows the egg, then goes back to where it was
 let before = null, resume = null;
@@ -173,8 +179,10 @@ function follow(dt) {
 }
 function startPlace(m, egg = 'dragon') { place = { moving: m || null, egg: m ? m.egg : egg, free: [], options: [], spots: new Map() }; sel = tile = null; naming = false; setTool('look', true); settle(); sheet(true); }
 function confirmPlace() {
-  if (!place?.ok) return; const { x, y, moving: m } = place;
-  if (m) { if (!G.move(s, m, x, y)) return sfx('no'); sfx('nest'); place = null; pick(m); } else { const n = G.place(s, x, y, place.egg); if (!n) return sfx('no'); sfx('nest'); view.burst(x, y, '#ffe9b0', 16, 10); place = null; pick(n); if (s.laid === 1) sel = null, sheet(); }
+  if (!place?.ok) return; const { x, y, moving: m, want } = place, shapeIt = !m?.kind && want && !place.natural;
+  if (shapeIt && !place.test?.works) return sfx('no');
+  const ready = () => { if (!shapeIt) return; undo.push(G.shape(s)); G.prepare(s, x, y, CREATURES[want].land); sfx(['volcano', 'snowpeak', 'crag'].includes(CREATURES[want].land) ? 'raise' : 'wet'); };
+  if (m) { if (!G.move(s, m, x, y)) return sfx('no'); ready(); sfx('nest'); place = null; pick(m); } else { const n = G.place(s, x, y, place.egg); if (!n) return sfx('no'); ready(); sfx('nest'); view.burst(x, y, '#ffe9b0', 16, 10); place = null; clearSel(); say(s.laid === 1 ? 'Now tap the egg to keep it warm.' : 'Tap the egg to warm it and hatch it sooner.', 6); }
   keep(); bars();
 }
 
@@ -202,16 +210,16 @@ function findSpot() { let best = null; for (let y = 0; y < s.size; y++) for (let
 function hint() {
   let t = '', go = null;
   if (said && clock < saidTill) t = said;
-  else if (place) t = place.free.length ? 'Drag to move it. Bright tiles suit it.' : ''; else if (watch) t = '';
+  else if (place) t = place.free.length ? place.moving?.kind ? 'Drag to move it. Bright tiles suit it.' : 'Pick who should hatch. Drag to choose where.' : ''; else if (watch) t = '';
   else {
     const sad = s.nests.find(n => n.kind && !G.home(s, n).ok), dozing = s.nests.find(n => !n.kind && !G.preview(s, n.x, n.y, n.egg).kind), young = s.nests.find(n => !n.kind), left = KINDS.filter(k => !s.found[k] && G.unlocked(s, CREATURES[k].egg));
     const next = left[0] && CREATURES[left[0]].egg, egg = next && `${/^[aeiou]/i.test(EGGS[next].name) ? 'an' : 'a'} ${EGGS[next].name.toLowerCase()}`;
-    if (!s.laid) { const b = findSpot(); t = b && b.count > 4 ? `That is ${LAND_PLURAL[b.land]} now. Tap Place egg and set it down in the middle.` : tool === 'warm' ? 'Now stroke the grey rocks on your island.' : 'Your dragon egg needs a place to hatch. Choose Warm, then stroke the grey rocks.'; }
+    if (!s.laid) t = 'Tap Place egg to begin.';
     else if (sad) { t = `${sad.name} is unhappy: ${trouble(sad)}.`; go = () => pick(sad); }
     else if (!s.petted && s.nests.some(n => n.kind)) { const n = s.nests.find(n => n.kind); t = `Stroke ${n.name} with your finger to say hello.`; }
     else if (!s.ate && s.snacks.length) { const k = s.snacks[0]; t = `${/^[aeiou]/.test(SNACKS[k.kind]) ? 'An' : 'A'} ${SNACKS[k.kind]} has appeared. Tap it to call someone over.`; }
-    else if (dozing) { t = 'An egg is asleep. It can\'t hatch on the land around it.'; go = () => pick(dozing); }
-    else if (young && s.laid === 1) { const p = G.preview(s, young.x, young.y); t = `While it warms up, make more ${LAND_PLURAL[p.land]} close by. A hatchling needs ${G.HOME[0]} tiles, a grown dragon ${G.HOME[2]}.`; go = () => pick(young); }
+    else if (dozing) { t = 'An egg is asleep. Tap here to make it a home.'; go = () => startPlace(dozing); }
+    else if (young && s.laid === 1) t = 'Tap the egg to keep it warm. It hatches sooner that way.';
     else if (G.held(s)) { const c = clue(EGG_TYPES.find(t => s.eggs[t])); t = c ? `Different land hatches a different creature. ${c}` : 'You have an egg to place.'; }
     else if (left.length && s.wonder >= G.eggCost(s, next) && !young) t = `You can afford ${egg}. ${clue()}`;
     else if (left.length && !young) t = `${G.eggCost(s, next) - Math.floor(s.wonder)} more Wonder for ${egg}. Meanwhile, make room for whoever comes next.`;
@@ -259,7 +267,7 @@ function tap(px, py) {
   if (k && !over) { const a = life.call(s, k); if (a) { sfx('voice', a.kind); view.fx({ type: 'heart', a }, s); say(`${s.nests.find(n => n.id === a.id).name} is coming for the ${SNACKS[k.kind]}.`, 3); } else { sfx('no'); say('Nobody is in the mood for a snack just now.'); } return; }
   if (watch && !over) { watch = false; document.body.classList.remove('watch'); said = null; hint(); return; }
   const n = over || view.nestAtPoint(s, life, px, py) || (t && G.nestAt(s, t.x, t.y));
-  if (n) { if (n.kind) { const a = life.of(n); if (a) { life.greet(a); if (a.act !== 'nap') sfx('voice', n.kind); } } else sfx('tap'); if (watch) return; return pick(n); }
+  if (n) { if (n.kind) { const a = life.of(n); if (a) { life.greet(a); if (a.act !== 'nap') sfx('voice', n.kind); } } else if (G.warmEgg(s, n)) { view.nudge(n); sfx('warm'); const [x, y] = iso(n.x, n.y); view.float(x + (Math.random() - .5) * 20, y - 52, 'Warmer!'); if (sel === n || s.laid === 1) return sheet(); } else sfx('tap'); if (watch) return; return pick(n); }
   if (t && !(tile && tile.x === t.x && tile.y === t.y)) { sel = null; tile = t; sfx('tap'); sheet(); } else clearSel();
 }
 addEventListener('keydown', e => {
@@ -272,11 +280,11 @@ addEventListener('keydown', e => {
 const fit = () => view.fit(s, 118, 150);
 function happen(e) {
   const n = e.n;
-  if (e.type === 'hatch') { view.burst(n.x, n.y, A.glow(n.kind), 40, 16); later(() => hatched(n, e.first)); }
+  if (e.type === 'hatch') { said = null; view.hatch(n, A.glow(n.kind)); sfx('hatch'); if (sel === n) sheet(); if (e.first) setTimeout(() => later(() => hatched(n, true)), view.calm ? 300 : 1700); else say(`${n.name}, a ${low(n.kind)}, has hatched!`, 7); }
   if (e.type === 'grow') { sfx('grow'); if (life.of(n)) life.greet(life.of(n)); view.burst(n.x, n.y, A.glow(n.kind), 26, 30); say(n.stage === 2 ? `${n.name} is grown! It ${CREATURES[n.kind].does}.` : `${n.name} is growing up. It now needs ${G.room(s, n).need} ${landOf(n)} tiles${n.wish ? `, and wishes for ${WISHES[n.wish]}` : ''}.`, 9); }
   if (e.type === 'sulk') sfx('sulk'); if (e.type === 'content') { sfx('content'); }
   if (e.type === 'snack') sfx('snack');
-  if (e.type === 'gift') { sfx('buy'); say('A lost egg has drifted down to your island.', 8); } if (e.type === 'won') later(won); if (e.type === 'family') later(family); if (e.type === 'egg') later(() => newEggs(e.t));
+  if (e.type === 'gift') { sfx('buy'); say('A lost egg has drifted down to your island.', 8); } if (e.type === 'won') later(won); if (e.type === 'family') later(family); if (e.type === 'egg') setTimeout(() => later(() => newEggs(e.t)), 1800);
 }
 function petIt(n) {
   const a = life.of(n); if (!a) return; life.stroke(a); view.fx({ type: 'heart', a }, s); sfx('purr', null); const got = G.pet(s, n), h = G.hearts(n);
@@ -297,7 +305,8 @@ function pass() { // move the game on by however long it has really been
 }
 let prev = 0, lag = 16;
 function frame(ms) {
-  const dt = Math.min(.1, (ms - prev) / 1000 || 0); prev = ms; clock += dt; if (!document.hidden && dt < .1) lag += (dt * 1000 - lag) * .02; if (lag > 30 && view.d > 1.25) { view.d = Math.max(1.25, view.d - .4); view.resize(view.d); lag = 16; } // ease off on slow phones pass();
+  const dt = Math.min(.1, (ms - prev) / 1000 || 0); prev = ms; clock += dt; if (!document.hidden && dt < .1) lag += (dt * 1000 - lag) * .02; if (lag > 30 && view.d > 1.25) { view.d = Math.max(1.25, view.d - .4); view.resize(view.d); lag = 16; } // ease off on slow phones
+  pass();
   for (const e of life.update(s, dt)) lively(e);
   follow(dt);
   // Slide the island up when a panel would cover what you are looking at
@@ -311,8 +320,9 @@ function begin(game) { s = game; place = before = resume = null; life = new Life
 addEventListener('resize', () => { view.resize(); before = resume = null; fit(); });
 document.addEventListener('visibilitychange', () => { if (document.hidden) { pass(); keep(); sound?.ctx.suspend?.(); } else { pass(); if (sound && !quiet) sound.ctx.resume(); } }); addEventListener('pagehide', keep);
 
+await Promise.race([A.ready, new Promise(ok => setTimeout(ok, 9000))]); // the pictures
 let old = null; try { old = JSON.parse(store.get(KEY)); } catch { /* start fresh */ } const back = old && G.load(JSON.stringify(old.s));
 begin(back || G.newGame(Date.now() % 1e6)); if (back) { const gone = (Date.now() - old.at) / 1000; if (gone > 1) { const r = G.away(s, gone); if (gone > 60) returned(r); else r.events.forEach(happen); } }
-else show(eggPic(230, 190, 'fire'), el('h1', { textContent: 'Hatchwild' }), el('p', { textContent: 'You have a small floating island and one dragon egg. The land you shape decides what hatches.' }), btn('Begin', hide, 'go'));
+else show(eggPic(230, 190, 'fire'), el('h1', { textContent: 'Hatchwild' }), el('p', { textContent: 'You have a small floating island and one dragon egg. Choose who should hatch, and give them a home.' }), btn('Begin', hide, 'go'));
 window.hatchwild = { get s() { return s; }, get life() { return life; }, G, view, iso, skip(sec) { for (let i = 0; i < sec; i++) G.tick(s, 1).forEach(happen); } }; // for testing in the console
 requestAnimationFrame(frame);

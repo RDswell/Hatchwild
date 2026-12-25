@@ -59,6 +59,41 @@ export function brush(s, tool, x, y) {
   if (tool === 'dry') return set(s.wet, Math.max(0, s.wet[i] - 1));
   return false;
 }
+// Shape the 9 tiles around a spot into one kind of land, allowing for what neighbours do to it. Returns how many worked.
+export function prepare(s, x, y, land) {
+  const w = LAND.findIndex(r => r.includes(land)), t = LAND[w].indexOf(land) - 1; let done = 0;
+  for (let b = y - 1; b <= y + 1; b++) for (let a = x - 1; a <= x + 1; a++) if (inside(s, a, b)) {
+    for (let i = 0; i < 6 && landAt(s, a, b) !== land; i++) {
+      const f = feel(s, a, b); if (w === 3) brush(s, 'raise', a, b); else { if (f.high) brush(s, 'lower', a, b); if (f.w !== w) brush(s, f.w < w ? 'wet' : 'dry', a, b); }
+      if (f.t !== t) brush(s, f.t < t ? 'warm' : 'cool', a, b);
+    }
+    if (landAt(s, a, b) === land) done++;
+  }
+  return done;
+}
+// What if the land around a spot were shaped for this creature? Looks at today, and at when everyone has grown up.
+// works: it would hatch. upset: who would mind now. later: how many tiles short it would end up. spoilt: who would mind then.
+export function trial(s, x, y, kind, moving = null) {
+  const was = shape(s), others = s.nests.filter(n => n !== moving), at = moving && [moving.x, moving.y], one = moving || { id: 0, x, y, kind: null, egg: CREATURES[kind].egg, stage: 0 }, real = s.nests, stages = others.map(n => n.stage), kinds = others.map(n => n.kind);
+  const fine = n => n.kind ? home(s, n).ok : !!preview(s, n.x, n.y, n.egg).kind, grownUp = yes => { others.forEach((n, i) => { n.stage = yes ? 2 : stages[i]; n.kind = yes && !kinds[i] ? preview(s, n.x, n.y, n.egg).kind : kinds[i]; }); };
+  s.nests = others; const now = others.map(fine); grownUp(true); const then = others.map(fine); grownUp(false);
+  one.x = x; one.y = y; s.nests = [...others, one]; const done = prepare(s, x, y, CREATURES[kind].land), works = done >= HOME[0] && preview(s, x, y, one.egg).kind === kind, upset = others.filter((n, i) => now[i] && !fine(n));
+  const grown = { ...one, kind, stage: 2 }; grownUp(true); s.nests = [...others, grown]; const later = Math.max(0, room(s, grown).need - room(s, grown).have), spoilt = others.filter((n, i) => then[i] && !fine(n)); grownUp(false);
+  s.nests = real; if (moving) [moving.x, moving.y] = at; reshape(s, was); return { works, upset, later, spoilt };
+}
+// The best place to make a home for a creature, looking ahead to when everyone is grown
+export function plan(s, kind, moving = null) {
+  const land = CREATURES[kind].land, mid = (s.size - 1) / 2, list = [];
+  for (let y = 0; y < s.size; y++) for (let x = 0; x < s.size; x++) if (canNest(s, x, y, moving)) {
+    let bad = 0; const far = Math.hypot(x - mid, y - mid);
+    for (let b = y - 1; b <= y + 1; b++) for (let a = x - 1; a <= x + 1; a++) { if (!inside(s, a, b)) { bad += 1.5; continue; } const l = landAt(s, a, b); if (l === land) bad -= .5; for (const n of s.nests) if (n !== moving && Math.max(Math.abs(n.x - a), Math.abs(n.y - b)) <= (n.kind ? 2 : 1) && (!n.kind || CREATURES[n.kind].land === l)) bad += 1.5; }
+    list.push({ x, y, bad: bad - far * .15 }); // towards the edge, which leaves room for the next one
+  }
+  let best = null; for (const t of list.sort((a, b) => a.bad - b.bad).slice(0, 60)) { const q = trial(s, t.x, t.y, kind, moving); if (!q.works) continue; const score = t.bad + q.upset.length * 20 + q.spoilt.length * 12 + q.later * 3; if (!best || score < best.score) best = { x: t.x, y: t.y, kind, make: true, score, ...q }; if (t.bad > (best?.score ?? 1e9)) break; }
+  return best;
+}
+// Tapping an egg warms it, so it hatches a little sooner
+export function warmEgg(s, n) { if (n.kind || !preview(s, n.x, n.y, n.egg).kind) return false; n.p += Math.max(3, n.need * .02); return true; }
 export const shape = s => ({ high: [...s.high], wet: [...s.wet], temp: [...s.temp] });
 export const reshape = (s, o) => { s.high = [...o.high]; s.wet = [...o.wet]; s.temp = [...o.temp]; };
 
