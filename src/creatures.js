@@ -33,6 +33,8 @@ export const CREATURES = {
   forest: { name: 'Forest dragon', land: 'jungle', effect: 'damp', does: 'turns dry land within 3 tiles damp', did: 'watered',
     clue: 'Listen where it is hot, damp and green.', names: ['Fern', 'Moss', 'Bramble', 'Clover', 'Juniper', 'Thicket'] },
 };
+// Snacks grow on each dragon's own land. Anyone will eat one, but its own dragon likes it best.
+export const SNACKS = { fire: 'ember pepper', frost: 'frostberry', water: 'silver fish', forest: 'star fruit' };
 export const KINDS = Object.keys(CREATURES);
 // What a dragon egg becomes on each kind of land
 export const DRAGON_EGG = Object.fromEntries(KINDS.map(k => [CREATURES[k].land, k]));

@@ -6,8 +6,8 @@ const { HW, HH } = A, TAU = Math.PI * 2;
 export const iso = (x, y) => [(x - y) * HW, (x + y) * HH];
 
 export class View {
-  constructor(canvas) { this.c = canvas; this.g = canvas.getContext('2d'); this.cam = { x: 0, y: 0, z: 1 }; this.bits = []; this.was = []; this.pop = []; this.hops = {}; this.shift = 0; this.calm = matchMedia('(prefers-reduced-motion:reduce)').matches; this.clouds = Array.from({ length: 9 }, (_, i) => ({ x: (i * .37) % 1, y: .08 + (i * .61) % .9, s: .5 + (i * .43) % .9, v: .6 + (i * .29) % .7 })); this.resize(); }
-  resize() { this.d = Math.min(2.5, devicePixelRatio || 1); this.w = innerWidth; this.h = innerHeight; this.c.width = this.w * this.d; this.c.height = this.h * this.d; this.sky = null; }
+  constructor(canvas) { this.c = canvas; this.g = canvas.getContext('2d'); this.cam = { x: 0, y: 0, z: 1 }; this.bits = []; this.was = []; this.pop = []; this.shift = 0; this.calm = matchMedia('(prefers-reduced-motion:reduce)').matches; this.clouds = Array.from({ length: 9 }, (_, i) => ({ x: (i * .37) % 1, y: .08 + (i * .61) % .9, s: .5 + (i * .43) % .9, v: .6 + (i * .29) % .7 })); this.resize(); }
+  resize(most = this.d || 2.5) { this.d = Math.min(most, devicePixelRatio || 1); this.w = innerWidth; this.h = innerHeight; this.c.width = this.w * this.d; this.c.height = this.h * this.d; this.sky = null; }
   // Fit the whole island in the space the panels leave free
   fit(s, top = 120, bottom = 170) {
     const w = s.size * HW * 2 + 24, h = s.size * HH * 2 + 120, room = Math.max(200, this.h - top - bottom);
@@ -27,13 +27,27 @@ export class View {
     }
     return null;
   }
-  nestAtPoint(s, px, py) {
-    const [wx, wy] = this.toWorld(px, py);
-    return [...s.nests].sort((a, b) => b.x + b.y - a.x - a.y).find(n => { const [ix, iy] = iso(n.x, n.y), y = iy - A.lift(G.landAt(s, n.x, n.y)), h = n.kind ? [44, 60, 86][n.stage] : 34, w = n.kind ? [17, 24, 34][n.stage] : 17; return Math.abs(wx - ix) < w && wy < y + 9 && wy > y - h; });
+  at(s, life, n) { const a = life?.of(n); if (a) { const [x, y] = iso(a.x, a.y); return [x, y - a.z, a]; } const [x, y] = iso(n.x, n.y); return [x, y - A.lift(G.landAt(s, n.x, n.y))]; }
+  // The dragon under a point, or failing that the nest
+  nestAtPoint(s, life, px, py, only) {
+    const [wx, wy] = this.toWorld(px, py), hit = (x, y, w, h) => Math.abs(wx - x) < w && wy < y + 9 && wy > y - h, list = [...s.nests].sort((p, q) => this.at(s, life, q)[1] - this.at(s, life, p)[1]);
+    return list.find(n => { if (!n.kind) return false; const [x, y, a] = this.at(s, life, n), low = a?.pose === 'sleep' ? .5 : a?.pose === 'swim' ? .7 : 1; return hit(x, y, [18, 27, 38][n.stage], [46, 62, 84][n.stage] * low); })
+      || (only ? null : list.find(n => { const [x, y] = iso(n.x, n.y); return hit(x, y - A.lift(G.landAt(s, n.x, n.y)), 17, n.kind ? 6 : 34); })) || null;
   }
+  snackAt(s, px, py) { const [wx, wy] = this.toWorld(px, py); return s.snacks.find(k => { const [x, y] = iso(k.x, k.y), up = A.lift(G.landAt(s, k.x, k.y)); return Math.hypot(wx - x, wy - (y - up - 3)) < Math.max(17, 24 / this.cam.z); }); }
   bit(o) { if (this.bits.length < 260 && !this.calm) this.bits.push({ vx: 0, vy: 0, g: 0, life: 1, age: 0, r: 2, ...o }); }
   burst(x, y, color, n = 14, up = 0) { const [a, b] = iso(x, y); for (let i = 0; i < n; i++) { const t = Math.random() * TAU, v = 20 + Math.random() * 50; this.bit({ x: a, y: b - up, vx: Math.cos(t) * v, vy: Math.sin(t) * v * .5 - 40, g: 90, color, life: .5 + Math.random() * .6, r: 1.5 + Math.random() * 2 }); } }
-  hop(n) { this.hops[n.id] = 0; }
+  // Little effects for things dragons do
+  fx(e, s) {
+    const a = e.a, [x, y0] = iso(a.x, a.y), y = y0 - a.z, tall = [44, 62, 92][a.stage], R = k => (Math.random() - .5) * k;
+    if (e.type === 'heart') for (let i = 0; i < 3; i++) this.bit({ x: x + R(26), y: y - tall * .8, vy: -22 - Math.random() * 12, vx: R(16), color: '#ff7fa0', heart: 1, r: 4 + Math.random() * 2, life: 1.5, age: -i * .16 });
+    if (e.type === 'zzz') this.bit({ x: x + a.face * 14, y: y - tall * .36, vy: -13, vx: 5, color: '#fff', text: 'z', life: 2.2, a: .9 });
+    if (e.type === 'breath') { const [mx, my] = A.mouth(a.stage, 'sit'), C = { fire: ['#ffe07a', '#ff9a3a', '#ff5a2a'], frost: ['#fff', '#cfeaff', '#8fd8f7'], water: ['#dffcff', '#8fe9f0', '#fff'], forest: ['#ffb0d0', '#d7f07a', '#fff'] }[a.kind]; for (let i = 0; i < 26; i++) { const v = 48 + Math.random() * 40; this.bit({ x: x + mx * a.face, y: y + my + 4, vx: a.face * v, vy: R(30) + 6, g: { fire: -50, frost: 26, water: -34, forest: 20 }[a.kind], color: C[i % 3], life: .7 + Math.random() * .6, r: 2 + Math.random() * 3, ring: a.kind === 'water', age: -(e.wait || 0) - .25 - i * .035 }); } }
+    if (e.type === 'eat') for (let i = 0; i < 12; i++) this.bit({ x: x + a.face * 12, y: y - 12, vx: R(60), vy: -30 - Math.random() * 20, g: 130, color: { fire: '#ff6a4a', frost: '#a9c4ff', water: '#dff1f8', forest: '#ffd84d' }[e.kind] || '#fff', r: 1.8, life: .6, age: -i * .1 });
+    if (e.type === 'flap') for (let i = 0; i < 7; i++) this.bit({ x: x + R(30), y: y0 - a.z + R(6), vx: R(60), vy: -6, color: '#fff', a: .4, r: 3, grow: 1, life: .6 });
+    if (e.type === 'step' && a.kind === 'water' && ['lake', 'hotspring'].includes(G.landAt(s, Math.round(a.x), Math.round(a.y)))) for (let i = 0; i < 4; i++) this.bit({ x: x + R(34), y: y + R(8), vy: -20, g: 70, color: '#e4fbff', r: 1.7, life: .5 });
+  }
+  float(x, y, text, color = '#ffe07a') { this.bit({ x, y, vy: -20, text, color, life: 1.6, big: 1 }); }
 
   drawSky(t) {
     const { g, w, h } = this;
@@ -60,6 +74,7 @@ export class View {
     const { g, cam, d } = this; g.setTransform(d, 0, 0, d, 0, 0); this.drawSky(t);
     g.save(); g.translate(this.w / 2, this.h / 2 - this.shift); g.scale(cam.z, cam.z); g.translate(-cam.x, -cam.y);
     this.drawUnder(s);
+    const who = s.nests.filter(n => n.kind && n !== ui.place?.moving && ui.life?.of(n)).map(n => ({ n, a: ui.life.of(n) })).sort((p, q) => p.a.x + p.a.y - q.a.x - q.a.y), high = who.filter(m => m.a.fly && m.a.leg), low = who.filter(m => !high.includes(m));
     const sel = ui.sel, want = sel?.kind && CREATURES[sel.kind].land, near = (a, x, y, k) => a && Math.abs(a.x - x) <= k && Math.abs(a.y - y) <= k, hide = ui.place?.moving;
     for (let k = 0; k <= s.size * 2 - 2; k++) for (let x = Math.max(0, k - s.size + 1); x <= Math.min(k, s.size - 1); x++) {
       const y = k - x, i = y * G.MAX + x, land = G.landAt(s, x, y), [px, py] = iso(x, y), n = G.nestAt(s, x, y), ghost = ui.place && ui.place.x === x && ui.place.y === y, flat = (n && n !== hide) || ghost, up = A.lift(land);
@@ -72,10 +87,15 @@ export class View {
       if (sel && !sel.kind && near(sel, x, y, 1)) this.ring(px, py, up, '#fff8');
       if (ui.place && near(ui.place, x, y, 1)) this.ring(px, py, up, ui.place.ok ? '#fffc' : '#ff6f7dcc', ui.place.ok ? '#ffffff22' : '#ff6f7d33');
       if (ui.tile && ui.tile.x === x && ui.tile.y === y || ui.hover && ui.hover.x === x && ui.hover.y === y) this.ring(px, py, up, '#fff', '#ffffff2e');
-      if (n && n !== hide) { g.save(); g.translate(px, py - up); this.nest(s, n, t, dt, sel === n); g.restore(); }
+      if (n && n !== hide) { g.save(); g.translate(px, py - up); this.nest(s, n, t, ui.life); g.restore(); }
       if (ghost) { g.save(); g.translate(px, py - up); g.globalAlpha = ui.place.ok ? 1 : .5; A.nest(g); if (hide?.kind) A.creature(g, hide.kind, hide.stage, { t, seed: hide.id }); else A.egg(g, { t, seed: 3, asleep: !ui.place.kind, glow: A.glow(ui.place.kind) }); A.nestFront(g); g.restore(); }
+      if (y === Math.max(0, k - s.size + 1)) { // the last tile of this row: now whoever stands on the row
+        for (const o of s.snacks) if (o.x + o.y === k) { const [a, b] = iso(o.x, o.y); g.save(); g.translate(a, b + 4 - A.lift(G.landAt(s, o.x, o.y))); A.snack(g, o.kind, this.calm ? 0 : t + o.id); g.restore(); }
+        for (const m of low) if (Math.ceil(m.a.x + m.a.y - .02) === k) this.dragon(s, m.n, m.a, t, ui.life);
+      }
     }
-    for (const b of this.bits) { b.age += dt; b.vy += b.g * dt; b.x += b.vx * dt; b.y += b.vy * dt; const k = 1 - b.age / b.life; if (k <= 0) continue; g.globalAlpha = Math.min(1, k * 1.6) * (b.a || 1); g.fillStyle = b.color; if (b.text) { g.font = '800 13px "Alegreya Sans",sans-serif'; g.textAlign = 'center'; g.fillText(b.text, b.x, b.y); } else { g.beginPath(); g.arc(b.x, b.y, b.r * (b.grow ? 2 - k : k), 0, TAU); g.fill(); } }
+    for (const m of high) this.dragon(s, m.n, m.a, t, ui.life);
+    for (const b of this.bits) { b.age += dt; if (b.age < 0) continue; b.vy += b.g * dt; b.x += b.vx * dt; b.y += b.vy * dt; const k = 1 - b.age / b.life; if (k <= 0) continue; g.globalAlpha = Math.min(1, k * 1.6) * (b.a || 1); g.fillStyle = b.color; if (b.heart) { const q = b.r; g.beginPath(); g.moveTo(b.x, b.y + q); g.bezierCurveTo(b.x - q * 2, b.y - q * .3, b.x - q, b.y - q * 1.5, b.x, b.y - q * .4); g.bezierCurveTo(b.x + q, b.y - q * 1.5, b.x + q * 2, b.y - q * .3, b.x, b.y + q); g.fill(); } else if (b.ring) { g.strokeStyle = b.color; g.lineWidth = 1.3; g.beginPath(); g.arc(b.x, b.y, b.r + 1, 0, TAU); g.stroke(); } else if (b.text) { g.font = `800 ${b.big ? 17 : 14}px "Alegreya Sans",sans-serif`; g.textAlign = 'center'; g.fillText(b.text, b.x, b.y); } else { g.beginPath(); g.arc(b.x, b.y, b.r * (b.grow ? 2 - k : k), 0, TAU); g.fill(); } }
     g.globalAlpha = 1; this.bits = this.bits.filter(b => b.age < b.life); g.restore();
   }
   ambient(land, x, y, dt, flat) {
@@ -86,14 +106,21 @@ export class View {
     if ((land === 'lake' || land === 'ice') && go(.22)) this.bit({ x: x + (Math.random() - .5) * 36, y: y + (Math.random() - .5) * 12, color: '#fff', life: .8, r: 1.6 });
     if (land === 'jungle' && go(.12)) this.bit({ x: x + (Math.random() - .5) * 40, y: y - 12, vy: -5, vx: 6, color: '#ddff8a', life: 2.2, r: 1.3 });
   }
-  nest(s, n, t, dt, sel) {
-    const g = this.g; A.nest(g);
-    if (!n.kind) { const k = G.preview(s, n.x, n.y).kind; A.egg(g, { t: this.calm ? 0 : t, seed: n.id * 11, p: n.p / n.need, asleep: !k, glow: A.glow(k) }); A.nestFront(g); this.bar(-46, n.p / n.need, k ? '#ffe07a' : '#b3aac6'); return; }
-    let hop = 0; if (n.id in this.hops) { hop = this.hops[n.id] += dt * 1.7; if (hop >= 1) { delete this.hops[n.id]; hop = 0; } }
-    const h = G.home(s, n), tall = [46, 64, 94][n.stage];
-    g.save(); if ((n.id + n.x) % 2 && n.x > 0) g.scale(-1, 1); A.creature(g, n.kind, n.stage, { t: this.calm ? 0 : t, seed: n.id, sad: !h.ok, hop }); g.restore(); A.nestFront(g);
-    if (!h.ok) { g.fillStyle = '#fff'; g.beginPath(); g.ellipse(0, -tall - 9, 10, 9, 0, 0, TAU); g.moveTo(-4, -tall - 2); g.lineTo(0, -tall + 5); g.lineTo(4, -tall - 2); g.fill(); g.fillStyle = '#c4304e'; g.font = '800 14px "Alegreya Sans",sans-serif'; g.textAlign = 'center'; g.fillText('!', 0, -tall - 4.4); }
+  nest(s, n, t) {
+    const g = this.g; A.nest(g); if (n.kind) return A.nestFront(g);
+    const k = G.preview(s, n.x, n.y).kind; A.egg(g, { t: this.calm ? 0 : t, seed: n.id * 11, p: n.p / n.need, asleep: !k, glow: A.glow(k) }); A.nestFront(g); this.bar(-46, n.p / n.need, k ? '#ffe07a' : '#b3aac6');
+  }
+  dragon(s, n, a, t, life) {
+    const g = this.g, [x, y] = iso(a.x, a.y), ok = !a.sad, tall = [46, 64, 94][n.stage] * (a.pose === 'sleep' ? .62 : a.pose === 'swim' ? .8 : 1), floor = life.ground(s, Math.round(a.x), Math.round(a.y)), wet = a.kind === 'water' && ['lake', 'hotspring'].includes(G.landAt(s, Math.round(a.x), Math.round(a.y)));
+    const home = !a.leg && a.x === n.x && a.y === n.y, pose = wet && !home && a.pose === 'sit' ? 'swim' : a.pose;
+    if (pose !== 'swim') { g.save(); g.translate(x, y - (a.leg ? Math.min(floor, a.z) : a.z)); A.shadow(g, n.stage, Math.max(0, a.z - floor)); g.restore(); }
+    g.save(); g.translate(x, y - a.z + (pose === 'swim' ? 7 : 0));
+    if (pose === 'swim') { g.strokeStyle = '#ffffff99'; g.lineWidth = 1.5; const q = (t * .8 + n.id * .3) % 1; g.globalAlpha = 1 - q; g.beginPath(); g.ellipse(0, -7, (16 + q * 16) * [.6, .85, 1.1][n.stage], (6 + q * 6) * [.6, .85, 1.1][n.stage], 0, 0, TAU); g.stroke(); g.globalAlpha = 1; }
+    g.save(); g.scale(a.face, 1); A.creature(g, n.kind, n.stage, { t: this.calm ? 0 : t, seed: n.id, pose, step: a.leg ? a.leg.k * Math.max(1, Math.round(a.leg.d * [2, 1.4, 1][n.stage])) : 0, sad: a.sad, hop: a.hop, mouth: a.mouth, shut: a.shut, flap: a.flap }); g.restore();
+    if (home) A.nestFront(g);
+    if (!ok) { g.fillStyle = '#fff'; g.beginPath(); g.ellipse(0, -tall - 9, 10, 9, 0, 0, TAU); g.moveTo(-4, -tall - 2); g.lineTo(0, -tall + 5); g.lineTo(4, -tall - 2); g.fill(); g.fillStyle = '#c4304e'; g.font = '800 14px "Alegreya Sans",sans-serif'; g.textAlign = 'center'; g.fillText('!', 0, -tall - 4.4); }
     else if (n.stage < 2) this.bar(-tall, n.p / G.GROW[n.stage], A.glow(n.kind));
+    g.restore();
   }
   bar(y, k, color) { const g = this.g; g.fillStyle = '#2b1c4acc'; g.beginPath(); g.roundRect(-15, y, 30, 5.4, 2.7); g.fill(); g.fillStyle = color; g.beginPath(); g.roundRect(-13.8, y + 1.2, Math.max(3, 27.6 * Math.min(1, k)), 3, 1.5); g.fill(); }
 }

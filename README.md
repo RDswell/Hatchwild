@@ -3,7 +3,8 @@
 A game about hatching mythical creatures and shaping a floating island for them to live on.
 For phone and desktop browsers.
 
-**Version 0.1, first hatch:** one egg, twelve kinds of land, four dragons. Love, combat and playing with a friend
+**Version 0.2, alive:** twelve kinds of land and four dragons that walk, fly, swim, nap, visit, play chase and
+show off. Love, combat and playing with a friend
 come later: see [PLAN.md](PLAN.md).
 
 ## Play
@@ -21,6 +22,9 @@ Pages, on GitHub and deploy from `main`.
 - **Grown dragons change the land** within 3 tiles. Fire warms, frost cools, water calms, forest dampens.
   Move a nest and its effect goes with it.
 - **Content dragons make Wonder,** which buys eggs and more land. Unhappy ones sulk until you fix their home.
+- **Dragons like company.** Stroke one with a finger, or tap a snack to call one over. Both win hearts, and each
+  heart adds 1 Wonder a minute. A dragon's favourite snack grows on its own land and helps it grow faster.
+- **Just watch,** in the menu, hides the buttons.
 - **Goal:** one of each dragon, all grown and content at the same time. It takes about half an hour, and the island
   carries on while you are away.
 
@@ -29,6 +33,8 @@ Pages, on GitHub and deploy from `main`.
 | | Touch | Mouse and keyboard |
 |---|---|---|
 | Shape land | Choose a brush, then stroke | The same; keys 1 to 7 choose |
+| Pet a dragon | Look, then stroke it | Look, then drag over it |
+| Feed a dragon | Tap a snack | Click a snack |
 | Look around | Look, then drag; two fingers at any time | Look, then drag; arrows or WASD |
 | Zoom | Pinch | Wheel |
 | Undo | Undo button | Z |
@@ -38,6 +44,7 @@ Pages, on GitHub and deploy from `main`.
     node test/play.mjs
 
 Scripted players try every corner layout and hatching order, checking that the four dragons can always share the first
-island but that not every layout works. Careless players check that nobody gets stuck and that saves still load.
+island but that not every layout works. Careless players check that nobody gets stuck and that saves still load. Twelve simulated
+hours of dragon life check that every activity happens and that nobody wanders off the island.
 
 Fonts: Grenze Gotisch and Alegreya Sans, under the Open Font License in `fonts/`.

@@ -1,6 +1,7 @@
 // Scripted players finish whole games, so a change that breaks the game is caught.
 import assert from 'node:assert/strict';
 import * as G from '../src/sim.js';
+import { Life, doing } from '../src/life.js';
 import { LAND, CREATURES, KINDS, DRAGON_EGG } from '../src/creatures.js';
 
 const where = land => { for (let w = 0; w < 4; w++) { const t = LAND[w].indexOf(land); if (t >= 0) return { w, t: t - 1 }; } };
@@ -93,3 +94,30 @@ console.log('ok  150 careless players never get stuck; saves load');
   for (const bad of ['', '{}', 'null', '{"v":1}', G.save(a).replace('"fire"', '"cat"')]) assert.equal(G.load(bad), null);
 }
 console.log('ok  time away, broken saves');
+
+// 6. Saves from 0.1 still load, and trust and snacks behave
+{
+  const s = G.newGame(4); s.nests.push({ id: 1, x: 2, y: 1, p: 0, kind: 'fire', stage: 2, name: 'Ember' }); const old = JSON.parse(G.save(s)); for (const k of ['snacks', 'snackT', 'snackN', 'petted', 'ate']) delete old[k];
+  const t = G.load(JSON.stringify(old)); assert.ok(t); for (const [x, y] of [[1, 1], [2, 1], [3, 1], [1, 2], [2, 2], [3, 2], [1, 0], [2, 0], [3, 0]]) shapeTo(t, x, y, 'volcano');
+  const n = t.nests[0]; assert.equal(G.earning(t), 15); assert.equal(G.pet(t, n), 1); assert.equal(G.pet(t, n), 0); G.away(t, 65); assert.equal(G.pet(t, n), 1); G.away(t, 65); assert.equal(G.pet(t, n), 2); assert.equal(G.earning(t), 16);
+  G.away(t, 3600); assert.equal(t.snacks.length, G.SNACK_MAX); t.snacks[0].kind = 'fire'; const w = t.wonder, k = t.snacks[0], r = G.eat(t, n, k.id); assert.ok(r.fav && t.wonder === w + 6 && t.snacks.length === 2); assert.equal(G.eat(t, n, k.id), null);
+}
+console.log('ok  0.1 saves, trust, snacks');
+
+// 7. An hour in the life of four dragons, with the land changing under them
+{
+  const did = {}, visited = new Set(); let ate = 0, called = 0;
+  for (let seed = 1; seed <= 12; seed++) {
+    const r = G.rng(seed), s = tidy(orders[seed], spots, 1, seed % 3 ? 3600 : 900).s, life = new Life(G.rng(seed + 50)); if (seed > 6) s.size = 12; let mess = 0;
+    for (let i = 0; i < 3600 * 10; i++) {
+      for (const e of life.update(s, .1)) if (e.type === 'eat' && G.eat(s, s.nests.find(n => n.id === e.a.id), e.id)) ate++; if (i % 10 === 0) G.tick(s, 1);
+      if (seed % 2 && i % 200 === 0 && r() < .5) { mess++; G.brush(s, G.TOOLS[Math.floor(r() * 6)], Math.floor(r() * s.size), Math.floor(r() * s.size)); } if (seed % 4 === 1 && i % 6000 === 0) G.move(s, s.nests[0], Math.floor(r() * s.size), Math.floor(r() * s.size));
+      if (i % 700 === 0 && s.snacks.length && life.call(s, s.snacks[0])) called++;
+      for (const a of life.all.values()) { did[doing(a)] = (did[doing(a)] || 0) + 1; assert.ok(a.x >= 0 && a.y >= 0 && a.x <= s.size - 1 && a.y <= s.size - 1 && Number.isFinite(a.z) && Math.abs(a.z) < 130, JSON.stringify(a)); if (a.act !== 'go') visited.add(seed + ':' + a.id + ':' + a.x + ',' + a.y); }
+    }
+    assert.equal(life.all.size, s.nests.filter(n => n.kind).length);
+  }
+  const all = Object.values(did).reduce((a, b) => a + b); console.log('    ' + Object.entries(did).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${(v / all * 100).toFixed(1)}%`).join(', '));
+  for (const k of ['napping', 'flying', 'swimming', 'playing chase', 'nuzzling a friend', 'play fighting', 'showing off', 'eating', 'sulking', 'out for a walk']) assert.ok(did[k], 'never seen ' + k); assert.ok(ate > called * .6, `${ate} of ${called} snacks`);
+  console.log(`ok  12 hours of dragon life: ${ate} snacks eaten, ${visited.size} places sat in`);
+}

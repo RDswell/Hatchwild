@@ -37,5 +37,13 @@ const SOUNDS = {
   grow: s => { s.tone(150, .7, .25, { to: 330, attack: .2 }); run(s, [392, 523, 659], .12, .5, .13); },
   sulk: s => { s.tone(330, .3, .14, { type: 'triangle', to: 240 }); s.tone(260, .4, .12, { type: 'triangle', to: 180, at: .22 }); },
   content: s => run(s, [523, 659], .08, .22, .12),
+  purr: s => { for (let i = 0; i < 9; i++) s.tone(74 + (i % 2) * 8, .06, .3, { type: 'triangle', at: i * .055, to: 62 }); },
+  chomp: (s, r) => { for (let i = 0; i < 4; i++) { s.noise(.07, 1300 * r, .4, { at: i * .4, q: 1.4 }); s.tone(210, .05, .18, { at: i * .4, to: 130 }); } },
+  snore: s => { s.noise(.7, 210, .16, { attack: .3, to: 320 }); s.noise(.8, 420, .06, { at: .95, attack: .2, to: 240 }); },
+  flap: s => { for (let i = 0; i < 3; i++) s.noise(.16, 420, .22, { at: i * .22, attack: .05, to: 180 }); },
+  splash: (s, r) => s.noise(.16, 1500 * r, .07, { attack: .03, to: 600 }),
+  snack: s => run(s, [880, 1175], .08, .16, .1, 'sine'),
+  love: s => run(s, [587, 740, 880, 1175], .09, .4, .13),
+  breath: (s, r, k) => { if (k === 'fire') s.noise(1, 500, .34, { attack: .25, to: 1100, q: .6 }); if (k === 'frost') { s.noise(1, 3800, .12, { attack: .25, to: 6000 }); run(s, [1760, 2093, 2637], .13, .4, .04, 'sine'); } if (k === 'water') for (let i = 0; i < 7; i++) s.tone((420 + i * 60) * r, .09, .11, { at: .2 + i * .1, to: 1000 + i * 60 }); if (k === 'forest') { s.noise(.9, 1900, .12, { attack: .3, to: 900 }); run(s, [784, 988], .2, .4, .06, 'sine'); } },
   won: s => { run(s, [392, 523, 659, 784, 1047, 1319], .13, .9, .16); s.tone(196, 1.6, .2, { attack: .1 }); },
 };

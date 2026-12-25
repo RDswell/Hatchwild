@@ -68,6 +68,9 @@ Land with no match leaves the egg asleep, never wasted.
 8 when grown. A grown creature's effect reaches one tile further than its home, so neighbours always matter. Later creatures add one wish
 each, such as a quiet corner or a friend nearby.
 
+**Trust:** each dragon has five hearts, won by stroking it (counts once a minute) and sharing snacks. A heart adds
+1 Wonder a minute. Snacks grow on the four dragon lands; tap one to call whoever likes it best. Neither is ever needed.
+
 **Growing up:** egg → hatchling → young → grown. Only grown creatures change the land, so you can see trouble
 coming. The first egg hatches in 1 minute, the next in 3, and later ones in up to 15. Up to 8 hours away counts.
 
@@ -125,7 +128,7 @@ Each milestone ends in a playable build. It is finished when its "done when" is 
 | # | Milestone | Adds | Done when |
 |---|---|---|---|
 | 0.1 (done) | First hatch | Island, land brushes, dragon egg, 4 dragons, growth, homes, Wonder, touch controls, autosave | All 4 grown dragons can live happily on one island |
-| 0.2 | Alive | Walking, sleeping, playing, petting, feeding, names, sound | You want to watch them with nothing left to do |
+| 0.2 (done) | Alive | Walking, flying, swimming, naps, visits, chases, play fights, petting, trust, snacks, a watch mode, more sounds | You want to watch them with nothing left to do |
 | 0.3 | A bigger family | Feathered and hoofed eggs, wishes, friendships and rivalries | Two islands with the same creatures look different |
 | 0.4 | Love | Temperaments, courtship, mates, eggs that mix both parents, quarrels | Players plan their island around a couple |
 | 0.5 | Combat | Arena, secret turns, the three moves, mates' joint attack, practice against the computer | Two very different teams both win about half the time |
@@ -145,6 +148,7 @@ The same way as [Keepstone](https://github.com/RDswell/Keepstone), reusing what 
 - `src/sim.js`: all the rules. Never touches the page, so it runs in Node.
 - `src/art.js`: every picture, drawn in code.
 - `src/creatures.js`: every creature as data. A new one should need a table row and art, not new rules.
+- `src/life.js`: what dragons do all day. It never changes the rules, isn't saved, and also runs in Node.
 - `src/draw.js`, `src/main.js`, `src/sound.js`: painting, input and saving, sound made in code.
 - Later: `src/love.js`: affection, courtship and what hatchlings inherit. `src/battle.js`: the rules of a match. Neither
   touches the page.

@@ -110,40 +110,66 @@ function wing(g, kind, c, a, far) {
   g.restore();
 }
 
-// Draws a creature sitting with its feet at (0, 0), facing right. o: { t, seed, sad, hop 0..1, dark }
+// Where everything goes in each pose: tail curve, neck base, how far the head is from it, and where the wings join
+const POSE = {
+  sit: { tail: [[-9, -9], [-36, 4], [-38, -14], [-30, -21]], neck: [4, -31], bend: [1, -36], head: [9, -36], far: [4, -31], near: [-3, -29] },
+  walk: { tail: [[-15, -18], [-32, -12], [-40, -19], [-39, -31]], neck: [12, -23], bend: [13, -30], head: [21, -27], far: [8, -27], near: [1, -26] },
+  sleep: { tail: [[-14, -9], [-34, 2], [-14, 6], [9, 1]], neck: [9, -13], bend: [15, -19], head: [19, -10], far: [4, -17], near: [-1, -17] },
+};
+// Draws a creature with its feet at (0, 0), facing right.
+// o: { t, seed, pose: sit walk swim fly sleep, step, sad, hop 0..1, mouth 0..1, shut, flap }
 export function creature(g, kind, stage, o = {}) {
   const c = SKIN[kind], A = AGE[stage], t = (o.t || 0) + (o.seed || 0) * 1.7, breath = Math.sin(t * 1.9), sad = o.sad ? 1 : 0, hop = o.hop || 0;
-  g.save(); g.lineJoin = 'round'; g.scale(A.s, A.s); if (o.dark) g.filter = 'brightness(0)';
+  g.save(); g.lineJoin = 'round'; g.scale(A.s, A.s); 
   g.translate(0, -Math.sin(hop * Math.PI) * 13); g.scale(1, 1 + breath * .012);
   const O = () => { g.lineWidth = 2.6 / Math.sqrt(A.s); };
-  const flap = hop ? Math.sin(hop * TAU * 2) * .55 : Math.max(0, Math.sin(t * .55) - .86) * 5 * Math.sin(t * 11) * .5, wa = .12 + breath * .035 + flap - sad * .75;
-  const body = shade(g, -40, 2, c.hi, c.mid, c.lo);
+  const fly = o.pose === 'fly', sleep = o.pose === 'sleep', walk = fly || o.pose === 'walk' || o.pose === 'swim', P = POSE[sleep ? 'sleep' : walk ? 'walk' : 'sit'];
+  const flap = fly ? Math.sin(t * 13) * .75 - .1 : o.flap ? Math.sin(t * 12) * .5 : hop ? Math.sin(hop * TAU * 2) * .55 : Math.max(0, Math.sin(t * .55) - .86) * 5 * Math.sin(t * 11) * .5;
+  const wa = sleep ? -.98 + breath * .03 : .12 + breath * .035 + flap - sad * .75 - (walk && !fly ? .32 : 0);
+  const body = shade(g, sleep ? -22 : walk ? -32 : -40, 2, c.hi, c.mid, c.lo), leg = shade(g, -21, 0, c.hi, c.mid, c.mid);
+  if (o.pose === 'swim') { g.beginPath(); g.rect(-90, -140, 180, 131 + Math.sin(t * 2.4) * 1.2); g.clip(); }
   // far wing
-  g.save(); g.translate(4, -31); g.scale(A.wing * .92, A.wing * .92); O(); wing(g, kind, c, wa + .62, true); g.restore();
+  g.save(); g.translate(...P.far); g.scale(A.wing * .92, A.wing * .92); O(); wing(g, kind, c, wa + (sleep ? .1 : .62), true); g.restore();
   // tail, with something different at the end for each kind
-  const sw = Math.sin(t * 1.3) * 4 * (1 - sad * .7); O(); const tip = tube(g, [[-9, -9], [-36, 4], [-38 + sw, -14], [-30 + sw, -21]], 7.5, 1.6, shade(g, -22, 2, c.mid, c.mid, c.lo), c.line);
-  g.save(); g.translate(tip[0], tip[1]); O();
-  if (kind === 'fire') { const f = 1 + Math.sin(t * 9) * .14; g.beginPath(); g.moveTo(-6, 0); g.quadraticCurveTo(-8, -9, 1, -19 * f); g.quadraticCurveTo(2, -11, 7, -9); g.quadraticCurveTo(8, 3, 0, 4); g.quadraticCurveTo(-5, 4, -6, 0); blob(g, '#ff7a1f', c.line); oval(g, 1, -2, 3.4, 5, '#ffe07a'); }
-  if (kind === 'frost') { for (const a of [-2.2, -1.5, -.8]) { g.save(); g.rotate(a); g.beginPath(); g.moveTo(-2, -3); g.lineTo(15, 0); g.lineTo(-2, 3); g.closePath(); blob(g, '#8fe6f7', c.line); g.restore(); } }
-  if (kind === 'water') { g.beginPath(); g.moveTo(0, 3); g.quadraticCurveTo(-13, -3, -13, -14); g.quadraticCurveTo(-5, -11, 1, -7); g.quadraticCurveTo(5, -13, 13, -13); g.quadraticCurveTo(12, -2, 0, 3); blob(g, c.wing, c.line); }
-  if (kind === 'forest') for (const a of [-2.3, -.7, -1.5]) { g.save(); g.rotate(a); g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(7, -6, 15, 0); g.quadraticCurveTo(7, 6, 0, 0); blob(g, c.wing, c.line); g.restore(); }
-  g.restore();
-  // far front leg, then body
-  O(); tube(g, [[7, -20], [13, -10], [12, -1]], 5, 3.6, c.lo, c.line);
-  g.beginPath(); g.moveTo(8, -36); g.bezierCurveTo(19, -26, 17, -6, 5, -1); g.bezierCurveTo(-6, 2, -20, 1, -18, -12); g.bezierCurveTo(-16, -26, -8, -40, 8, -36); O(); blob(g, body, c.line);
-  g.save(); g.clip(); oval(g, 13, -17, 9.5, 17, c.belly, -.12); g.strokeStyle = c.line + '33'; g.lineWidth = 1.4; for (let i = 0; i < 4; i++) { g.beginPath(); g.moveTo(5, -27 + i * 7); g.quadraticCurveTo(12, -24 + i * 7, 20, -28 + i * 7); g.stroke(); } g.restore();
-  // hind leg and near front leg
-  g.beginPath(); g.ellipse(-7, -8.5, 9.5, 8.6, -.3, 0, TAU); O(); blob(g, shade(g, -17, 0, c.hi, c.mid, c.mid), c.line); g.beginPath(); g.ellipse(0, -1.6, 7, 3.2, 0, 0, TAU); blob(g, c.mid, c.line);
-  tube(g, [[4, -21], [5, -10], [8, -1.5]], 5.4, 4, shade(g, -21, 0, c.hi, c.mid, c.mid), c.line); g.beginPath(); g.ellipse(9.5, -1.2, 5.2, 3, 0, 0, TAU); O(); blob(g, c.mid, c.line);
-  oval(g, 3.4, -20, 5.6, 3.6, c.mid);
+  const drawTail = () => {
+    const sw = sleep ? 0 : Math.sin(t * (walk ? 5 : 1.3)) * 4 * (1 - sad * .7), T = P.tail.map((q, i) => i > 1 ? [q[0] + sw, q[1]] : q); O(); const tip = tube(g, T, 7.5, 1.6, shade(g, -22, 2, c.mid, c.mid, c.lo), c.line);
+    g.save(); g.translate(tip[0], tip[1]); if (sleep) { g.rotate(1.2); g.scale(.7, .7); } O();
+    if (kind === 'fire') { const f = 1 + Math.sin(t * 9) * .14; g.beginPath(); g.moveTo(-6, 0); g.quadraticCurveTo(-8, -9, 1, -19 * f); g.quadraticCurveTo(2, -11, 7, -9); g.quadraticCurveTo(8, 3, 0, 4); g.quadraticCurveTo(-5, 4, -6, 0); blob(g, '#ff7a1f', c.line); oval(g, 1, -2, 3.4, 5, '#ffe07a'); }
+    if (kind === 'frost') { for (const a of [-2.2, -1.5, -.8]) { g.save(); g.rotate(a); g.beginPath(); g.moveTo(-2, -3); g.lineTo(15, 0); g.lineTo(-2, 3); g.closePath(); blob(g, '#8fe6f7', c.line); g.restore(); } }
+    if (kind === 'water') { g.beginPath(); g.moveTo(0, 3); g.quadraticCurveTo(-13, -3, -13, -14); g.quadraticCurveTo(-5, -11, 1, -7); g.quadraticCurveTo(5, -13, 13, -13); g.quadraticCurveTo(12, -2, 0, 3); blob(g, c.wing, c.line); }
+    if (kind === 'forest') for (const a of [-2.3, -.7, -1.5]) { g.save(); g.rotate(a); g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(7, -6, 15, 0); g.quadraticCurveTo(7, 6, 0, 0); blob(g, c.wing, c.line); g.restore(); }
+    g.restore();
+  };
+  if (!sleep) drawTail();
+  if (sleep) {
+    g.beginPath(); g.ellipse(-1, -10, 20, 10.6, .04, 0, TAU); O(); blob(g, body, c.line);
+    g.beginPath(); g.ellipse(-9, -6.4, 9.6, 6.8, -.1, 0, TAU); blob(g, leg, c.line); drawTail();
+  } else if (walk) {
+    const ph = (o.step || 0) * Math.PI * 2, paw = (x, y, k, fill, near) => { // a leg swings from the hip; in the air they tuck back
+      const fx = fly ? -8 : Math.sin(ph + k) * 7, fy = fly ? 5 : Math.min(0, -Math.cos(ph + k) * 4.5); O();
+      tube(g, [[x, y], [x + (fx > 0 ? 3 : -1), y + 7], [x + fx, -2 + fy]], near ? 5.6 : 5, 3.6, fill, c.line); g.beginPath(); g.ellipse(x + fx + 1.6, -1.6 + fy, 4.8, 2.9, 0, 0, TAU); O(); blob(g, near ? c.mid : c.lo, c.line);
+    };
+    paw(12, -15, 2.6, c.lo); paw(-9, -15, .4, c.lo);
+    g.beginPath(); g.moveTo(17, -27); g.bezierCurveTo(24, -19, 17, -9, 5, -8.5); g.bezierCurveTo(-8, -7, -22, -8, -20, -18); g.bezierCurveTo(-18, -29, 6, -33, 17, -27); O(); blob(g, body, c.line);
+    g.save(); g.clip(); oval(g, 8, -9, 17, 6, c.belly, -.12); g.restore();
+    paw(8, -14, 0, leg, true); paw(-13, -14, 3, leg, true); oval(g, 8, -15.5, 5.8, 4.4, c.mid); oval(g, -13, -15.5, 5.8, 4.4, c.mid);
+  } else {
+    // far front leg, body, hind leg, near front leg
+    O(); tube(g, [[7, -20], [13, -10], [12, -1]], 5, 3.6, c.lo, c.line);
+    g.beginPath(); g.moveTo(8, -36); g.bezierCurveTo(19, -26, 17, -6, 5, -1); g.bezierCurveTo(-6, 2, -20, 1, -18, -12); g.bezierCurveTo(-16, -26, -8, -40, 8, -36); O(); blob(g, body, c.line);
+    g.save(); g.clip(); oval(g, 13, -17, 9.5, 17, c.belly, -.12); g.strokeStyle = c.line + '33'; g.lineWidth = 1.4; for (let i = 0; i < 4; i++) { g.beginPath(); g.moveTo(5, -27 + i * 7); g.quadraticCurveTo(12, -24 + i * 7, 20, -28 + i * 7); g.stroke(); } g.restore();
+    g.beginPath(); g.ellipse(-7, -8.5, 9.5, 8.6, -.3, 0, TAU); O(); blob(g, shade(g, -17, 0, c.hi, c.mid, c.mid), c.line); g.beginPath(); g.ellipse(0, -1.6, 7, 3.2, 0, 0, TAU); blob(g, c.mid, c.line);
+    tube(g, [[4, -21], [5, -10], [8, -1.5]], 5.4, 4, leg, c.line); g.beginPath(); g.ellipse(9.5, -1.2, 5.2, 3, 0, 0, TAU); O(); blob(g, c.mid, c.line);
+    oval(g, 3.4, -20, 5.6, 3.6, c.mid);
+  }
   // neck
-  const nl = 17 * A.neck, look = Math.sin(t * .7) * 1.6, hx = 9 + look + sad * 5, hy = -36 - nl + breath * .7 + sad * 9;
-  O(); tube(g, [[4, -31], [1, -36 - nl * .6], [hx, hy]], 8.4, 6, shade(g, hy, -30, c.hi, c.hi, c.mid), c.line);
-  oval(g, 5, -30, 7.6, 4.6, shade(g, -40, 2, c.hi, c.mid, c.lo)); // hide the join
+  const nl = (sleep ? 0 : walk ? 13 : 17) * A.neck, nod = o.mouth && !sleep ? o.mouth * 3 : 0, look = sleep ? 0 : Math.sin(t * .7) * 1.6, hx = P.head[0] + look + sad * 5 + nod, hy = P.head[1] - nl + breath * .7 + sad * 9 + nod;
+  O(); tube(g, [P.neck, [P.bend[0], P.bend[1] - nl * .6], [hx, hy]], 8.4, 6, shade(g, hy, P.neck[1] + 1, c.hi, c.hi, c.mid), c.line);
+  if (walk) oval(g, 10.5, -21.5, 6.6, 4.6, shade(g, -32, 2, c.hi, c.mid, c.lo)); else if (!sleep) oval(g, 5, -30, 7.6, 4.6, body); // hide the join
   // spines down the neck and back
-  for (let i = 0; i < 5; i++) { const k = i / 4, x = -1.6 - k * 14.6 + (1 - k) * (hx - 9) * .4, y = hy + 5 + k * (-14 - hy), s = 5.6 - Math.abs(k - .4) * 3; g.save(); g.translate(x, y); g.rotate(-2.5 + k * -.25); g.beginPath(); if (kind === 'forest') { g.moveTo(0, -3); g.quadraticCurveTo(s, -4, s * 1.8, 0); g.quadraticCurveTo(s, 4, 0, 3); } else if (kind === 'water') { g.moveTo(0, -4); g.quadraticCurveTo(s * 1.5, -5, s * 1.4, 1); g.lineTo(0, 4); } else { g.moveTo(0, -3.4); g.lineTo(s * (kind === 'frost' ? 2 : 1.6), 0); g.lineTo(0, 3.4); } g.closePath(); g.lineWidth = 1.8; blob(g, kind === 'fire' ? c.wing : kind === 'frost' ? '#8fe6f7' : c.wing, c.line); g.restore(); }
+  for (let i = 0; i < 5; i++) { const k = i / 4, x = sleep ? 8 - k * 24 : walk ? hx - 7 - k * (hx + 8) : -1.6 - k * 14.6 + (1 - k) * (hx - 9) * .4, y = sleep ? -20 + k * k * 8 : walk ? (k < .4 ? hy + 5 + k * 2.5 * (-29 - hy) : -26 + (k - .4) * 5) : hy + 5 + k * (-14 - hy), s = 5.6 - Math.abs(k - .4) * 3; g.save(); g.translate(x, y); g.rotate(sleep || walk && k > .3 ? -1.9 : -2.5 + k * -.25); g.beginPath(); if (kind === 'forest') { g.moveTo(0, -3); g.quadraticCurveTo(s, -4, s * 1.8, 0); g.quadraticCurveTo(s, 4, 0, 3); } else if (kind === 'water') { g.moveTo(0, -4); g.quadraticCurveTo(s * 1.5, -5, s * 1.4, 1); g.lineTo(0, 4); } else { g.moveTo(0, -3.4); g.lineTo(s * (kind === 'frost' ? 2 : 1.6), 0); g.lineTo(0, 3.4); } g.closePath(); g.lineWidth = 1.8; blob(g, kind === 'fire' ? c.wing : kind === 'frost' ? '#8fe6f7' : c.wing, c.line); g.restore(); }
   // head
-  g.save(); g.translate(hx + 2, hy - 2); g.scale(A.head, A.head); g.rotate(sad * .28 + Math.sin(t * .9) * .035); g.lineWidth = 2.3 / Math.sqrt(A.s * A.head);
+  g.save(); g.translate(hx + 2, hy - 2); g.scale(A.head, A.head); g.rotate(sleep ? .12 : sad * .28 + Math.sin(t * .9) * .035 - (o.mouth || 0) * .12); g.lineWidth = 2.3 / Math.sqrt(A.s * A.head);
   const horn = far => {
     const f = far ? 3.5 : 0, col = far ? c.lo : c.horn; g.save(); g.translate(f, far ? -1 : 0);
     if (kind === 'fire') { g.beginPath(); g.moveTo(-5, -5); g.quadraticCurveTo(-14, -9, -16, -20); g.quadraticCurveTo(-7, -17, 0, -8); g.closePath(); blob(g, far ? '#d9bb8e' : col, c.line); }
@@ -156,17 +182,32 @@ export function creature(g, kind, stage, o = {}) {
   g.beginPath(); g.moveTo(-8, 0); g.bezierCurveTo(-9, -11, 5, -13, 9, -6); g.bezierCurveTo(12, -4, 19, -4, 19, 1); g.bezierCurveTo(19, 6, 11, 7, 6, 7); g.bezierCurveTo(0, 9, -8, 8, -8, 0); blob(g, shade(g, -11, 8, c.hi, c.hi, c.mid), c.line);
   g.save(); g.clip(); oval(g, 13, 7, 10, 4.6, c.belly); g.restore();
   horn(false);
+  if (o.mouth > .15) { g.beginPath(); g.moveTo(7, 2.4); g.quadraticCurveTo(13, 4, 18.6, 1.8); g.quadraticCurveTo(17, 5 + 6 * o.mouth, 11, 5.4 + 5 * o.mouth); g.quadraticCurveTo(8, 5, 7, 2.4); blob(g, '#7a1f3a', c.line); oval(g, 12, 5 + 3 * o.mouth, 3, 1.5, '#ff8fa0'); }
   g.strokeStyle = c.line; g.lineCap = 'round'; g.lineWidth = 1.3; g.beginPath(); if (sad) { g.moveTo(9, 4.6); g.quadraticCurveTo(13, 2.2, 17, 4.4); } else { g.moveTo(8, 2.6); g.quadraticCurveTo(12, 5.4, 17.4, 2.6); } g.stroke(); oval(g, 16.4, -1.2, 1, .8, c.line);
   // eye
-  const blink = (t * .31 % 1) < .035 || (o.hop > .15 && o.hop < .85);
-  if (blink) { g.lineWidth = 1.7; g.beginPath(); g.moveTo(.6, -2.4); g.quadraticCurveTo(4, -5.4, 7.4, -2.4); g.stroke(); }
+  const blink = sleep || o.shut || (t * .31 % 1) < .035 || (o.hop > .15 && o.hop < .85);
+  if (blink) { const up = o.shut || hop ? -5.8 : .8; g.lineWidth = 1.7; g.beginPath(); g.moveTo(.6, -2.4); g.quadraticCurveTo(4, up, 7.4, -2.4); g.stroke(); }
   else { oval(g, 4, -2.6, 4, 4.6, c.line); oval(g, 4.3, -2.4, 3.2, 3.8, c.eye); oval(g, 4.9, -2.2, 1.9, 2.9, '#1a1024'); oval(g, 3.9, -4, 1.2, 1.4, '#fff'); if (sad) { g.beginPath(); g.moveTo(-1, -4.4); g.lineTo(8.6, -7.2); g.lineTo(8.6, -10); g.lineTo(-1, -9); g.closePath(); g.fillStyle = c.hi; g.fill(); g.lineWidth = 1.6; g.beginPath(); g.moveTo(-.4, -4.2); g.lineTo(8, -6.4); g.stroke(); } }
   if (!sad) { g.globalAlpha = .45; oval(g, 5.6, 3.4, 2.6, 1.3, '#ff7f8f'); g.globalAlpha = 1; }
   g.restore();
   // near wing last, in front of the back
-  g.save(); g.translate(-3, -29); g.scale(A.wing, A.wing); O(); wing(g, kind, c, wa, false); g.restore();
+  g.save(); g.translate(...P.near); g.scale(A.wing * (sleep ? .86 : 1), A.wing * (sleep ? .86 : 1)); O(); wing(g, kind, c, wa, false); g.restore();
   g.restore();
 }
+
+// Where the mouth is, for breath and crumbs. Matches the head in creature().
+export function mouth(stage, pose) { const A = AGE[stage], w = pose === 'walk' || pose === 'fly', nl = (w ? 13 : 17) * A.neck; return [((w ? 21 : 9) + 2 + 19 * A.head) * A.s, ((w ? -27 : -36) - nl + 1 * A.head) * A.s]; }
+
+export function snack(g, kind, t = 0) {
+  const y = Math.sin(t * 2.6) * 1.6 - 3; oval(g, 0, 1, 8 + y * .3, 3, '#00000038'); g.save(); g.translate(0, y - 7); g.lineJoin = 'round'; g.lineWidth = 2;
+  const l = g.createRadialGradient(0, 0, 2, 0, 0, 19); l.addColorStop(0, '#fff6c4cc'); l.addColorStop(1, '#fff6c400'); g.fillStyle = l; g.fillRect(-20, -20, 40, 40);
+  if (kind === 'fire') { g.beginPath(); g.moveTo(-5, -6); g.bezierCurveTo(7, -9, 9, 4, -4, 10); g.bezierCurveTo(1, 3, -9, 3, -5, -6); blob(g, '#ff4a2b', '#6d1420'); oval(g, 0, -2, 1.4, 3, '#ffb08a', -.4); g.strokeStyle = '#2f7a3d'; g.lineWidth = 2.6; g.lineCap = 'round'; g.beginPath(); g.moveTo(-2, -7); g.quadraticCurveTo(-1, -11, 3, -12); g.stroke(); }
+  if (kind === 'frost') { for (const [x, z] of [[-4, 1], [4, 1], [0, -4], [0, 5]]) { g.beginPath(); g.arc(x, z, 4.6, 0, TAU); blob(g, '#8fb4ff', '#26346f'); oval(g, x - 1.4, z - 1.6, 1.3, 1.1, '#fff'); } leaf(g, 0, -7, 9, 3, -.6, '#dff1ff'); leaf(g, 0, -7, 9, 3, -2.5, '#dff1ff'); }
+  if (kind === 'water') { g.rotate(-.25); g.beginPath(); g.moveTo(10, 0); g.quadraticCurveTo(2, -9, -6, -1); g.lineTo(-12, -6); g.lineTo(-11, 6); g.lineTo(-6, 1); g.quadraticCurveTo(2, 9, 10, 0); blob(g, '#cfe6f2', '#0b3557'); oval(g, 5.4, -1.4, 1.3, 1.4, '#0b3557'); g.strokeStyle = '#7fb0cc'; g.lineWidth = 1.4; g.beginPath(); g.arc(0, 0, 3.4, -1, 1); g.stroke(); }
+  if (kind === 'forest') { g.beginPath(); for (let i = 0; i < 10; i++) { const a = i * TAU / 10 - Math.PI / 2, q = i % 2 ? 5.4 : 10; g.lineTo(Math.cos(a) * q, Math.sin(a) * q); } g.closePath(); g.lineWidth = 3; blob(g, '#ffd23f', '#7a4a12'); oval(g, -1.6, -2, 2, 1.7, '#fff3b8'); }
+  g.restore();
+}
+export function shadow(g, stage, high) { const k = Math.max(.35, 1 - high / 110); oval(g, 0, 0, 21 * AGE[stage].s * k, 8 * AGE[stage].s * k, `rgba(20,10,40,${.26 * k})`); }
 
 export function nest(g) {
   oval(g, 0, 1, 19, 8.5, '#00000030'); const r = rng(5); g.lineCap = 'round';

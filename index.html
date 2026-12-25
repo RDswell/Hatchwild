@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>Hatchwild</title>
-<meta name="claude:search" content="Hatchwild is a relaxed creature game on a small floating island. The player raises, wets and warms land to make volcanoes, lakes, snow peaks and jungle, places dragon eggs, and the land decides which dragon hatches. Grown dragons change the land around them, so fitting all four in is a puzzle. Works with touch or mouse and saves in the browser. Also known as: dragon game, hatching game, creature collector, island builder.">
+<meta name="claude:search" content="Hatchwild is a relaxed creature game on a small floating island. The player raises, wets and warms land to make volcanoes, lakes, snow peaks and jungle, places dragon eggs, and the land decides which dragon hatches. Grown dragons change the land around them, so fitting all four in is a puzzle. Dragons walk, fly, nap and play, and can be petted and fed. Works with touch or mouse and saves in the browser. Also known as: dragon game, hatching game, creature collector, island builder.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <style>
 @font-face{font-family:"Grenze Gotisch";font-weight:600;src:url(fonts/title.woff2) format("woff2");font-display:swap}
@@ -46,6 +46,8 @@ svg{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:
 .pips{display:flex;gap:4px;align-items:center}.pips i{flex:1;max-width:30px;height:12px;border-radius:4px;background:#ffffff30}.pips i.on{background:var(--c)}
 #sheet .btns{display:flex;gap:8px}#sheet .btns button{flex:1}input{font:inherit;font-size:18px;color:#33210a;background:#fff;border:0;border-radius:10px;padding:8px 10px;width:100%;min-height:44px;user-select:text;-webkit-user-select:text}
 @media (min-width:900px){#sheet{max-width:440px;width:100%;justify-self:center}}
+.love{display:inline-flex;gap:2px;vertical-align:-3px}.love svg{width:19px;height:19px;stroke:#ff9fb8;stroke-width:2}.love .on{fill:#ff7fa0;stroke:#ff7fa0}
+.watch #dock,.watch #top .row{visibility:hidden}.watch #hint{margin-top:0}
 </style>
 <div id="dock"><div id="sheet" hidden></div>
 <div id="acts"><button id="egg"></button><button id="land"></button><button id="undo" aria-label="Undo shaping"><svg viewBox="0 0 24 24"><path d="M8 5L3 10l5 5M3 10h11a6 6 0 010 12h-3"/></svg></button></div>
