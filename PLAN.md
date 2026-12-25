@@ -1,0 +1,182 @@
+# Hatchwild: plan
+
+*Working title.* You have a small floating island and one dragon egg. Shape the land, hatch the egg,
+and make a home where very different creatures can live side by side, fall in love, and team up to face a friend's.
+
+## The big idea
+
+**The land decides what hatches.** The same dragon egg becomes a fire dragon beside a volcano and a frost
+dragon among snow peaks. Once grown, **each creature changes the land around it**, so every new arrival
+reshapes the puzzle for the ones already there.
+
+## What should make it fun
+
+1. **Every egg is a question.** What happens if I put it *here*?
+2. **Space is the only limit.** Shaping land is free and can be undone. Fitting everyone in is the challenge.
+3. **They feel alive.** Creatures play, nap, squabble and come when you tap. You name each one.
+4. **Nothing dies.** An unhappy creature sulks until its home is fixed. A beaten one goes home for a nap.
+5. **Works with one thumb,** in visits of 5 to 10 minutes, saved automatically.
+
+## The loop
+
+shape land → place an egg → hatch → care for it and suit its home → it grows and earns Wonder →
+buy eggs and more island → fit in the next creature
+
+Grown creatures open two more paths: **love**, which brings new eggs, and **combat**, which tests your team against
+a friend's. Each feeds the other, and neither is needed to enjoy the island.
+
+**Wonder** is the only currency. Content creatures make it; eggs and new land cost it. If you have no egg and
+cannot afford one, a free one drifts in, so you can never get stuck.
+
+## Land
+
+The island starts at 10 × 10 tiles. Brushes raise or lower, wet or dry, and warm or cool a tile. Together these
+make 12 kinds of land:
+
+| | Cold | Mild | Hot |
+|---|---|---|---|
+| **Low and dry** | Frostfield | Heath | Dune |
+| **Low and damp** | Snowy wood | Meadow | Jungle |
+| **Flooded** | Ice | Lake | Hot spring |
+| **High** | Snow peak | Crag | Volcano |
+
+The game stores what you shaped separately from what creatures add. Move a creature and its effect goes with it.
+
+## Eggs and creatures
+
+An egg looks at the 3 × 3 tiles around its nest. The most common land there decides what hatches; the nest's own
+tile breaks a tie. A preview shows a silhouette first, and the full picture once you have hatched that creature.
+Land with no match leaves the egg asleep, never wasted.
+
+**First playable: the dragon egg**
+
+| Hatches in | Creature | What it does to land within 2 tiles |
+|---|---|---|
+| Volcano | Fire dragon | One step warmer |
+| Snow peak | Frost dragon | One step colder |
+| Lake | Water dragon | Pulls hot and cold back to mild |
+| Jungle | Forest dragon | Turns dry land damp |
+
+**Later eggs**
+
+| Egg | Creatures |
+|---|---|
+| Feathered | Phoenix (dune), griffin (crag), thunderbird (snow peak), caladrius (meadow) |
+| Hoofed | Unicorn (meadow), kelpie (lake), pegasus (crag), qilin (jungle) |
+
+**A happy home** is at least 6 tiles of the right land within 2 tiles of the nest. Later creatures add one wish
+each, such as a quiet corner or a friend nearby.
+
+**Growing up:** egg → hatchling → young → grown. Only grown creatures change the land, so you can see trouble
+coming. The first egg hatches in about 2 minutes, later ones in 10 to 30. Up to 8 hours away counts.
+
+## Love
+
+Any two grown creatures can fall in love, unless they are close family.
+
+**Strangers → friends → sweethearts → mates.** Affection grows when they nest near each other, play, share food or
+fight on the same side. Each creature has a temperament (bold, gentle, playful, shy or proud). It decides how they
+court: a proud griffin brings gifts, a playful kelpie starts a chase. Some pairs take longer, but none are impossible.
+
+- **Together:** sweethearts want nests within 3 tiles of each other. A fire dragon in love with a frost dragon is
+  the hardest and best land puzzle in the game.
+- **Eggs:** mates lay an egg now and then. The land around it chooses which parent's kind hatches, and the hatchling
+  mixes both parents' colour, pattern, size and temperament.
+- **Quarrels:** a bad home or long separation cools things down. Fixing the cause always mends it.
+- **Across islands:** your creature can court one on a friend's island. When they become mates, both islands get an egg.
+
+## Combat
+
+Friendly contests between two players, each with **3 grown creatures**. The same idea rules here: **the land
+decides**. A match takes 5 to 8 minutes.
+
+**The arena** is 7 × 7 tiles of mixed land, the same from both sides, with 3 nests to hold.
+
+**Turns are secret and simultaneous.** Both players give orders, then everything happens at once. Slow connections
+don't matter, and guessing the other player is the heart of it. Each turn a creature may move, then do one thing:
+
+| Move | Beats | Because |
+|---|---|---|
+| **Pounce** (next to it) | Breath | It lands before the breath is ready |
+| **Breath** (up to 3 tiles) | Guard | It goes around, and shifts the land it hits towards the attacker's kind |
+| **Guard** | Pounce | It throws the attacker back a tile |
+
+- **Home ground:** a creature hits harder on its own land and softer on the opposite kind.
+- **Mates** standing side by side share damage, and once a match can make a joint attack. Two that are not in love
+  are free to spread out, so love is a style of play and not a must.
+- **Winning:** hold 2 of the 3 nests for two turns running, or tire out all three rivals. After 12 turns, whoever has
+  held nests longest wins.
+- **Fair teams:** every grown creature has the same total of strength, speed and toughness, shared out differently.
+  Rare looks never add power, so breeding gives variety and not an unbeatable team.
+- **Afterwards:** nobody is hurt or lost. Both sides earn Wonder, the winner also earns a ribbon to wear.
+
+Practice matches against the computer teach the rules and work offline.
+
+## Playing together
+
+Tap **Play a friend**, then send a link or a five-letter code. From there you can visit, let creatures court, or
+start a match. There is no chat and no matching with strangers. Visitors cannot change your island.
+
+## Roadmap
+
+Each milestone ends in a playable build. It is finished when its "done when" is true.
+
+| # | Milestone | Adds | Done when |
+|---|---|---|---|
+| 0.1 | First hatch | Island, land brushes, dragon egg, 4 dragons, growth, homes, Wonder, touch controls, autosave | All 4 grown dragons can live happily on one island |
+| 0.2 | Alive | Walking, sleeping, playing, petting, feeding, names, sound | You want to watch them with nothing left to do |
+| 0.3 | A bigger family | Feathered and hoofed eggs, wishes, friendships and rivalries | Two islands with the same creatures look different |
+| 0.4 | Love | Temperaments, courtship, mates, eggs that mix both parents, quarrels | Players plan their island around a couple |
+| 0.5 | Combat | Arena, secret turns, the three moves, mates' joint attack, practice against the computer | Two very different teams both win about half the time |
+| 0.6 | Multiplayer combat | Room codes and links, matches between two phones, reconnecting, rematches, ribbons | Two phones finish a match, and ask for another |
+| 0.7 | A new look | Creatures and land modelled in 3D and rendered to sprites, weather, day and night | It looks good enough to show a friend |
+| 0.8 | Visits | Seeing a friend's island, love across islands, trading eggs | An egg hatches with parents from two islands |
+| 0.9 | The Book | A page per creature, family trees, clues to undiscovered ones, goals | A new player always knows something to try next |
+| 1.0 | Ancients | A few huge creatures, each needing the whole island to be right | Hatching one feels like finishing the game |
+
+After each milestone: play it, write down the three most boring or confusing moments, and fix those first.
+
+## How it will be built
+
+The same way as [Keepstone](https://github.com/RDswell/Keepstone), reusing what already works there.
+
+- Plain JavaScript modules and one canvas. No build step, no accounts, hosted on GitHub Pages.
+- `src/sim.js`: all the rules. Never touches the page, so it runs in Node.
+- `src/creatures.js`: every creature as data. A new one should need a table row and art, not new rules.
+- `src/draw.js`, `src/main.js`, `src/sound.js`: painting, input and saving, sound made in code.
+- `src/love.js`: affection, courtship and what hatchlings inherit. `src/battle.js`: the rules of a match. Neither
+  touches the page.
+- `src/net.js`: links two phones directly with PeerJS, adapted from Keepstone. Both phones run the same match rules
+  and compare results each turn. Each locks in its orders before seeing the other's, so nobody can peek.
+- `tools/`: 3D models rendered to sprites, adapted from Keepstone. Simple drawn shapes until 0.7.
+- `test/play.mjs`: scripted players that check every creature can hatch, every set of creatures the game
+  asks for can fit, nobody gets stuck without an egg, and old saves still load.
+- `test/battle.mjs`: thousands of matches between scripted teams, to catch any creature, couple or move that wins
+  too often, and to check that both phones always agree.
+
+## First tasks (0.1)
+
+1. Rules: land table, brushes, creature effects, and tests for them
+2. Eggs: preview, hatching, growth, happy homes
+3. Wonder, buying eggs and land, the free egg
+4. A scripted player that fits all 4 dragons on one island
+5. Island drawing, brushes and nest placing by touch and mouse
+6. Creature panel, saving, time away
+7. A first five minutes that teaches by doing: warm a peak, hatch a dragon
+
+## Risks
+
+| Risk | Answer |
+|---|---|
+| Players shape, hatch, then flatten everything | Creatures only grow and earn while their home suits them |
+| Creature effects feel unfair or confusing | Show the effect before placing, and tint affected tiles |
+| Waiting is dull | Short timers, and always something to shape or someone to play with |
+| One team or couple always wins | Equal stat totals, and automatic matches after every balance change |
+| Some mobile networks block direct links | Try the same Wi-Fi; practice matches always work |
+| A friend cheats by editing their save | Matches check that each creature's stats are legal; it is a game for friends |
+| Love feels like a chore or a slot machine | Show what each couple wants, and preview what an egg could inherit |
+| Art for many creatures takes over | Share a few body shapes; finish 4 dragons before adding more |
+
+## Not planned
+
+Real-money purchases, adverts, creatures dying, ranked play against strangers, or penalties for staying away.
