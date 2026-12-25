@@ -30,7 +30,7 @@ cannot afford one, a free one drifts in, so you can never get stuck.
 
 ## Land
 
-The island starts at 10 × 10 tiles. Brushes raise or lower, wet or dry, and warm or cool a tile. Together these
+The island starts at 7 × 7 tiles and can grow to 12 × 12. Brushes raise or lower, wet or dry, and warm or cool a tile. Together these
 make 12 kinds of land:
 
 | | Cold | Mild | Hot |
@@ -50,7 +50,7 @@ Land with no match leaves the egg asleep, never wasted.
 
 **First playable: the dragon egg**
 
-| Hatches in | Creature | What it does to land within 2 tiles |
+| Hatches in | Creature | What it does to land within 3 tiles, once grown |
 |---|---|---|
 | Volcano | Fire dragon | One step warmer |
 | Snow peak | Frost dragon | One step colder |
@@ -64,11 +64,12 @@ Land with no match leaves the egg asleep, never wasted.
 | Feathered | Phoenix (dune), griffin (crag), thunderbird (snow peak), caladrius (meadow) |
 | Hoofed | Unicorn (meadow), kelpie (lake), pegasus (crag), qilin (jungle) |
 
-**A happy home** is at least 6 tiles of the right land within 2 tiles of the nest. Later creatures add one wish
+**A happy home** is enough of the right land within 2 tiles of the nest: 4 tiles for a hatchling, 6 when young and
+8 when grown. A grown creature's effect reaches one tile further than its home, so neighbours always matter. Later creatures add one wish
 each, such as a quiet corner or a friend nearby.
 
 **Growing up:** egg → hatchling → young → grown. Only grown creatures change the land, so you can see trouble
-coming. The first egg hatches in about 2 minutes, later ones in 10 to 30. Up to 8 hours away counts.
+coming. The first egg hatches in 1 minute, the next in 3, and later ones in up to 15. Up to 8 hours away counts.
 
 ## Love
 
@@ -123,7 +124,7 @@ Each milestone ends in a playable build. It is finished when its "done when" is 
 
 | # | Milestone | Adds | Done when |
 |---|---|---|---|
-| 0.1 | First hatch | Island, land brushes, dragon egg, 4 dragons, growth, homes, Wonder, touch controls, autosave | All 4 grown dragons can live happily on one island |
+| 0.1 (done) | First hatch | Island, land brushes, dragon egg, 4 dragons, growth, homes, Wonder, touch controls, autosave | All 4 grown dragons can live happily on one island |
 | 0.2 | Alive | Walking, sleeping, playing, petting, feeding, names, sound | You want to watch them with nothing left to do |
 | 0.3 | A bigger family | Feathered and hoofed eggs, wishes, friendships and rivalries | Two islands with the same creatures look different |
 | 0.4 | Love | Temperaments, courtship, mates, eggs that mix both parents, quarrels | Players plan their island around a couple |
@@ -142,19 +143,20 @@ The same way as [Keepstone](https://github.com/RDswell/Keepstone), reusing what 
 
 - Plain JavaScript modules and one canvas. No build step, no accounts, hosted on GitHub Pages.
 - `src/sim.js`: all the rules. Never touches the page, so it runs in Node.
+- `src/art.js`: every picture, drawn in code.
 - `src/creatures.js`: every creature as data. A new one should need a table row and art, not new rules.
 - `src/draw.js`, `src/main.js`, `src/sound.js`: painting, input and saving, sound made in code.
-- `src/love.js`: affection, courtship and what hatchlings inherit. `src/battle.js`: the rules of a match. Neither
+- Later: `src/love.js`: affection, courtship and what hatchlings inherit. `src/battle.js`: the rules of a match. Neither
   touches the page.
-- `src/net.js`: links two phones directly with PeerJS, adapted from Keepstone. Both phones run the same match rules
+- Later: `src/net.js`: links two phones directly with PeerJS, adapted from Keepstone. Both phones run the same match rules
   and compare results each turn. Each locks in its orders before seeing the other's, so nobody can peek.
-- `tools/`: 3D models rendered to sprites, adapted from Keepstone. Simple drawn shapes until 0.7.
+- `tools/`: 3D models rendered to sprites, adapted from Keepstone. Pictures drawn in code until 0.7.
 - `test/play.mjs`: scripted players that check every creature can hatch, every set of creatures the game
   asks for can fit, nobody gets stuck without an egg, and old saves still load.
-- `test/battle.mjs`: thousands of matches between scripted teams, to catch any creature, couple or move that wins
+- Later: `test/battle.mjs`: thousands of matches between scripted teams, to catch any creature, couple or move that wins
   too often, and to check that both phones always agree.
 
-## First tasks (0.1)
+## What 0.1 set out to do (done)
 
 1. Rules: land table, brushes, creature effects, and tests for them
 2. Eggs: preview, hatching, growth, happy homes
