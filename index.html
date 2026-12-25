@@ -44,9 +44,11 @@ svg{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:
 #sheet .head{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center}#sheet .head canvas{width:64px;height:64px;border-radius:12px;background:var(--p2)}
 #sheet h2{font-size:25px;overflow-wrap:anywhere}#sheet p{color:var(--dim)}#sheet p b{color:#fff}#sheet .x{width:44px;padding:0;background:none;align-self:start}
 .pips{display:flex;gap:4px;align-items:center}.pips i{flex:1;max-width:30px;height:12px;border-radius:4px;background:#ffffff30}.pips i.on{background:var(--c)}
+.picks{display:flex;gap:8px}.picks button{padding:0;width:56px;height:56px;display:grid;place-items:center;border:3px solid transparent}.picks button[aria-pressed=true]{border-color:#fff}.picks canvas{width:48px;height:48px}
 #sheet .btns{display:flex;gap:8px}#sheet .btns button{flex:1}input{font:inherit;font-size:18px;color:#33210a;background:#fff;border:0;border-radius:10px;padding:8px 10px;width:100%;min-height:44px;user-select:text;-webkit-user-select:text}
 @media (min-width:900px){#sheet{max-width:440px;width:100%;justify-self:center}}
 .love{display:inline-flex;gap:2px;vertical-align:-3px}.love svg{width:19px;height:19px;stroke:#ff9fb8;stroke-width:2}.love .on{fill:#ff7fa0;stroke:#ff7fa0}
+.placing #acts{display:none}
 .watch #dock,.watch #top .row{visibility:hidden}.watch #hint{margin-top:0}
 </style>
 <div id="dock"><div id="sheet" hidden></div>

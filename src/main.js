@@ -94,20 +94,22 @@ function clearSel() { sel = tile = place = null; naming = false; sheet(); }
 function pick(n) { sel = n; tile = place = null; naming = false; sheet(); }
 let sheetKey = '';
 function sheet(force) {
+  document.body.classList.toggle('placing', !!place);
   const box = $('sheet'); if (naming && !force && !box.hidden) return;
   let key = '', build = null; const x = () => { const b = btn('', clearSel, 'x'); b.innerHTML = '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>'; b.setAttribute('aria-label', 'Close'); return b; };
   const head = (pic, name, sub) => el('div', { className: 'head' }, pic, el('div', {}, el('h2', { textContent: name }), el('p', { textContent: sub })), x());
   if (place) {
     const p = place.x == null ? null : place, m = place.moving, type = m ? m.egg : place.egg, pv = p && G.preview(s, p.x, p.y, type), kind = pv?.kind;
-    key = ['place', p?.x, p?.y, place.ok, kind, pv?.land, pv?.count, m?.id].join();
+    key = ['place', p?.x, p?.y, place.ok, kind, pv?.land, pv?.count, m?.id, place.options.map(o => o.kind)].join();
     build = () => {
       let line, pic = eggPic(64, 64, kind, p && !kind, type);
-      if (m?.kind) { const h = p && place.ok && homeIf(m, p.x, p.y); pic = portrait(m.kind, m.stage, 64, 64); line = !p ? 'Tap where the nest should go.' : !place.ok ? 'Too close to another nest. Leave a gap of one tile.' : h.ok ? `${m.name} would be content here.` : `Here ${trouble(m, h)}.`; }
-      else if (!p) line = 'Tap a tile for the nest. The land around it decides what hatches.'; else if (!place.ok) line = 'Too close to another nest. Leave a gap of one tile.';
+      if (m?.kind) { const h = p && place.ok && homeIf(m, p.x, p.y); pic = portrait(m.kind, m.stage, 64, 64); line = !p ? 'There is no free spot. Make more land first.' : !place.ok ? 'Too close to another nest. Leave a gap of one tile.' : h.ok ? `${m.name} would be content here.` : `Here ${trouble(m, h)}.`; }
+      else if (!p) line = 'There is no free spot for a nest. Make more land first.'; else if (!place.ok) line = 'Too close to another nest. Leave a gap of one tile.';
       else if (kind) { if (!s.found[kind]) pic = portrait(kind, 0, 64, 64, { dark: true }); else pic = portrait(kind, 0, 64, 64); line = `Mostly ${LAND_PLURAL[pv.land]}. ${s.found[kind] ? `A ${low(kind)} will hatch here.` : 'Something new will hatch here!'}`; }
-      else line = `Mostly ${LAND_PLURAL[pv.land]}. This egg would sleep there until the land changes.`;
+      else line = `Mostly ${LAND_PLURAL[pv.land]}. It would sleep here. ${clue(type)}`;
       const go = btn(m ? 'Move here' : 'Place egg here', confirmPlace, 'go'); go.disabled = !p || !place.ok;
-      return [head(pic, m ? `Move ${m.name || 'the egg'}` : EGGS[type].name, line), el('div', { className: 'btns' }, btn('Cancel', () => { const n = place?.moving; clearSel(); if (n) pick(n); }), go)];
+      const pickOne = place.options.length > 1 && !m ? el('div', { className: 'picks' }, ...place.options.map(o => { const b = btn('', () => putAt(o)); b.append(portrait(o.kind, 0, 48, 48, { dark: !s.found[o.kind] })); b.setAttribute('aria-label', s.found[o.kind] ? CREATURES[o.kind].name : 'Something new'); b.setAttribute('aria-pressed', o.kind === kind); return b; })) : null;
+      return [head(pic, m ? `Move ${m.name || 'the egg'}` : EGGS[type].name, line), pickOne, el('div', { className: 'btns' }, choice() && !m ? btn('Other eggs', nursery) : null, go)];
     };
   } else if (sel && !sel.kind) {
     const pv = G.preview(s, sel.x, sel.y, sel.egg), left = Math.ceil(sel.need - sel.p); key = ['egg', sel.id, pv.land, pv.count, left].join();
@@ -137,7 +139,39 @@ function sheet(force) {
 let pressing = false; $('sheet').addEventListener('pointerdown', () => pressing = true); for (const e of ['pointerup', 'pointercancel']) addEventListener(e, () => setTimeout(() => pressing = false));
 // What a home would be like after moving, counting the change in its own effect
 function homeIf(n, x, y) { const [a, b] = [n.x, n.y]; n.x = x; n.y = y; const h = G.home(s, n); n.x = a; n.y = b; return h; }
-function startPlace(m, egg = 'dragon') { place = { moving: m || null, egg: m ? m.egg : egg }; sel = tile = null; naming = false; setTool('look', true); sheet(true); }
+// Work out every spot a nest could go, which of them are good, and the best one for each creature that could hatch
+function survey() {
+  const p = place, m = p.moving, spots = new Map(), best = {}; p.free = [];
+  const quiet = s.nests.filter(n => n !== m && n.wish === 'quiet');
+  for (let y = 0; y < s.size; y++) for (let x = 0; x < s.size; x++) {
+    if (!G.canNest(s, x, y, m)) continue; p.free.push({ x, y });
+    if (m?.kind) { if (homeIf(m, x, y).ok) spots.set(x + ',' + y, m.kind); continue; }
+    const v = G.preview(s, x, y, p.egg); if (!v.kind) continue; spots.set(x + ',' + y, v.kind);
+    // Prefer room to grow, and leave those who like quiet alone
+    const score = G.room(s, { x, y, kind: v.kind, stage: 0 }).have + v.count * .5 - (quiet.some(n => Math.max(Math.abs(n.x - x), Math.abs(n.y - y)) <= 3) ? 9 : 0) - Math.hypot(x - s.size / 2, y - s.size / 2) * .1;
+    if (!best[v.kind] || score > best[v.kind].score) best[v.kind] = { x, y, score, kind: v.kind };
+  }
+  p.spots = spots; p.options = Object.values(best).sort((a, b) => !!s.found[a.kind] - !!s.found[b.kind] || b.score - a.score);
+  if (p.x != null) { p.ok = G.canNest(s, p.x, p.y, m); p.kind = m?.kind || G.preview(s, p.x, p.y, p.egg).kind; }
+}
+function putAt(t) { if (!t) return; const moved = place.x !== t.x || place.y !== t.y; place.x = t.x; place.y = t.y; survey(); if (moved) sfx('tap'); sheet(); }
+// The allowed spot closest to a point on the island, so a finger never has to be exact
+function nearest(wx, wy, reach = 1e9) {
+  let hit = null, far = reach; for (const t of place.free) { const [a, b] = iso(t.x, t.y), d = Math.hypot(a - wx, (b - A.lift(G.landAt(s, t.x, t.y)) - wy) * 1.6); if (d < far) { far = d; hit = t; } } return hit;
+}
+function settle() { // start at the best spot
+  survey(); const m = place.moving, mid = t => Math.hypot(t.x - s.size / 2, t.y - s.size / 2); putAt(m || place.options[0] || [...place.free].sort((a, b) => mid(a) - mid(b))[0]);
+}
+// While placing, the view moves in close and follows the egg, then goes back to where it was
+let before = null, resume = null;
+function follow(dt) {
+  const c = view.cam, k = view.calm ? 1 : Math.min(1, dt * 5), to = (x, y, z) => { c.z += (z - c.z) * k; c.x += (x - c.x) * k; c.y += (y - c.y) * k; };
+  if (place) {
+    before ||= { ...c }; resume = null; if (place.loose || pinch || place.x == null || $('sheet').hidden) return;
+    const [x, y] = iso(place.x, place.y), z = Math.max(before.z, .95), low = $('sheet').getBoundingClientRect().top; to(x, y - 12 - ((118 + low) / 2 - view.h / 2) / z, z);
+  } else { if (before) { resume = before; before = null; } if (resume) { to(resume.x, resume.y, resume.z); if (Math.abs(resume.x - c.x) + Math.abs(resume.y - c.y) < .5) resume = null; } }
+}
+function startPlace(m, egg = 'dragon') { place = { moving: m || null, egg: m ? m.egg : egg, free: [], options: [], spots: new Map() }; sel = tile = null; naming = false; setTool('look', true); settle(); sheet(true); }
 function confirmPlace() {
   if (!place?.ok) return; const { x, y, moving: m } = place;
   if (m) { if (!G.move(s, m, x, y)) return sfx('no'); sfx('nest'); place = null; pick(m); } else { const n = G.place(s, x, y, place.egg); if (!n) return sfx('no'); sfx('nest'); view.burst(x, y, '#ffe9b0', 16, 10); place = null; pick(n); if (s.laid === 1) sel = null, sheet(); }
@@ -145,10 +179,10 @@ function confirmPlace() {
 }
 
 // ---- buttons ----
-function setTool(t, quietly) { tool = t; for (const b of $('tools').children) b.setAttribute('aria-pressed', b.dataset.t === t); if (t !== 'look') { place = null; tile = null; if (!quietly) { sel = sel?.kind ? sel : null; sheet(); } } }
+function setTool(t, quietly) { tool = t; for (const b of $('tools').children) b.setAttribute('aria-pressed', b.dataset.t === t); if (t !== 'look') { tile = null; if (place) return; if (!quietly) { sel = sel?.kind ? sel : null; sheet(); } } }
 for (const t of ['look', ...G.TOOLS]) { const b = el('button', { innerHTML: svg(t) + LABEL[t] }); b.dataset.t = t; b.onclick = () => { wake(); sfx('tap'); setTool(tool === t ? 'look' : t); }; $('tools').append(b); }
 const choice = () => EGG_TYPES.some(t => t !== 'dragon' && G.unlocked(s, t));
-$('egg').onclick = () => { wake(); if (place && !place.moving) { sfx('tap'); clearSel(); } else if (choice()) { sfx('tap'); nursery(); } else if (s.eggs.dragon) { sfx('tap'); startPlace(); } else if (G.buyEgg(s)) { sfx('buy'); keep(); startPlace(); } else { sfx('no'); say(`A new egg costs ${G.eggCost(s)} Wonder. Content creatures make it.`); } bars(); };
+$('egg').onclick = () => { wake(); if (place && !place.moving) { sfx('tap'); clearSel(); } else if (choice() && EGG_TYPES.filter(t => s.eggs[t]).length !== 1) { sfx('tap'); nursery(); } else if (G.held(s)) { sfx('tap'); startPlace(null, EGG_TYPES.find(t => s.eggs[t])); } else if (G.buyEgg(s)) { sfx('buy'); keep(); startPlace(); } else { sfx('no'); say(`A new egg costs ${G.eggCost(s)} Wonder. Content creatures make it.`); } bars(); };
 $('land').onclick = () => { wake(); if (G.buyLand(s)) { sfx('buy'); fit(); keep(); } else { sfx('no'); say(`More land costs ${G.landCost(s)} Wonder. Content creatures make it.`); } bars(); };
 $('undo').onclick = () => { wake(); const o = undo.pop(); if (o) { G.reshape(s, o); sfx('undo'); keep(); } else sfx('no'); bars(); };
 $('book').onclick = () => { wake(); sfx('tap'); book(); }; $('menu').onclick = () => { wake(); sfx('tap'); menu(); };
@@ -157,7 +191,7 @@ let barKey = '';
 function bars() {
   const w = Math.floor(s.wonder), rate = G.earning(s), ec = G.eggCost(s), lc = G.landCost(s), f = G.met(s), eggs = G.held(s), many = choice(), key = [w, rate, ec, lc, f, eggs, many, undo.length, !!place].join(); if (key === barKey) return; barKey = key;
   $('w').textContent = w; $('rate').textContent = rate ? `+${rate} a min` : ''; $('found').textContent = `${f}/12`;
-  $('egg').className = eggs && !place ? 'go' : w < ec && !eggs && !many ? 'short' : ''; $('egg').innerHTML = many ? `Eggs${eggs ? ` (${eggs})` : ''}` : eggs ? `Place egg${eggs > 1 ? ` (${eggs})` : ''}` : `New egg <b>${STAR}${ec}</b>`;
+  $('egg').className = eggs && !place ? 'go' : w < ec && !eggs && !many ? 'short' : ''; $('egg').innerHTML = many && EGG_TYPES.filter(t => s.eggs[t]).length !== 1 ? `Eggs${eggs ? ` (${eggs})` : ''}` : eggs ? `Place egg${eggs > 1 ? ` (${eggs})` : ''}` : `New egg <b>${STAR}${ec}</b>`;
   $('land').hidden = lc == null; $('land').className = w < lc ? 'short' : ''; $('land').innerHTML = `More land <b>${STAR}${lc}</b>`; $('undo').disabled = !undo.length;
 }
 
@@ -168,7 +202,7 @@ function findSpot() { let best = null; for (let y = 0; y < s.size; y++) for (let
 function hint() {
   let t = '', go = null;
   if (said && clock < saidTill) t = said;
-  else if (place || watch) t = '';
+  else if (place) t = place.free.length ? 'Drag to move it. Bright tiles suit it.' : ''; else if (watch) t = '';
   else {
     const sad = s.nests.find(n => n.kind && !G.home(s, n).ok), dozing = s.nests.find(n => !n.kind && !G.preview(s, n.x, n.y, n.egg).kind), young = s.nests.find(n => !n.kind), left = KINDS.filter(k => !s.found[k] && G.unlocked(s, CREATURES[k].egg));
     const next = left[0] && CREATURES[left[0]].egg, egg = next && `${/^[aeiou]/i.test(EGGS[next].name) ? 'an' : 'a'} ${EGGS[next].name.toLowerCase()}`;
@@ -199,16 +233,16 @@ function paint(px, py) {
 }
 map.addEventListener('pointerdown', e => {
   wake(); if (e.button > 0) return; e.preventDefault(); document.activeElement?.blur?.(); try { map.setPointerCapture(e.pointerId); } catch { /* already gone */ } fingers.set(e.pointerId, [e.clientX, e.clientY]);
-  if (fingers.size === 2) { if (stroke) { if (clock - stroke.t < .3) G.reshape(s, stroke.before); else endStroke(); stroke = null; } drag = null; hover = null; const [a, b] = [...fingers.values()]; pinch = { d: Math.hypot(a[0] - b[0], a[1] - b[1]), x: (a[0] + b[0]) / 2, y: (a[1] + b[1]) / 2 }; return; }
+  resume = null; if (fingers.size === 2) { if (place) place.loose = true; if (stroke) { if (clock - stroke.t < .3) G.reshape(s, stroke.before); else endStroke(); stroke = null; } drag = null; hover = null; const [a, b] = [...fingers.values()]; pinch = { d: Math.hypot(a[0] - b[0], a[1] - b[1]), x: (a[0] + b[0]) / 2, y: (a[1] + b[1]) / 2 }; return; }
   if (fingers.size > 2) return;
-  if (tool !== 'look') { stroke = { before: G.shape(s), done: new Set(), changed: false, t: clock }; paint(e.clientX, e.clientY); } else drag = { x: e.clientX, y: e.clientY, far: 0, rub: 40, pet: place ? null : view.nestAtPoint(s, life, e.clientX, e.clientY, true) };
+  if (tool !== 'look') { stroke = { before: G.shape(s), done: new Set(), changed: false, t: clock }; paint(e.clientX, e.clientY); } else drag = { x: e.clientX, y: e.clientY, far: 0, x0: e.clientX, y0: e.clientY, from: place && place.x != null ? iso(place.x, place.y) : null, rub: 40, pet: place ? null : view.nestAtPoint(s, life, e.clientX, e.clientY, true) };
 });
 map.addEventListener('pointermove', e => {
   if (!fingers.has(e.pointerId)) { hover = e.pointerType === 'mouse' && (tool !== 'look' || place) ? view.tileAt(s, e.clientX, e.clientY) : null; return; }
   fingers.set(e.pointerId, [e.clientX, e.clientY]);
   if (pinch && fingers.size === 2) { const [a, b] = [...fingers.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]), x = (a[0] + b[0]) / 2, y = (a[1] + b[1]) / 2; view.cam.x -= (x - pinch.x) / view.cam.z; view.cam.y -= (y - pinch.y) / view.cam.z; view.zoomAt(x, y, d / (pinch.d || 1)); view.bound(s); pinch = { d, x, y }; }
   else if (stroke) { for (const c of e.getCoalescedEvents?.() || []) paint(c.clientX, c.clientY); paint(e.clientX, e.clientY); }
-  else if (drag) { const dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag.far += Math.hypot(dx, dy); if (drag.pet) { if ((drag.rub += Math.hypot(dx, dy)) > 80) { drag.rub = 0; petIt(drag.pet); } } else if (drag.far > 8) { view.cam.x -= dx / view.cam.z; view.cam.y -= dy / view.cam.z; view.bound(s); } drag.x = e.clientX; drag.y = e.clientY; }
+  else if (drag) { const dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag.far += Math.hypot(dx, dy); if (drag.pet) { if ((drag.rub += Math.hypot(dx, dy)) > 80) { drag.rub = 0; petIt(drag.pet); } } else if (place) { if (drag.far > 8 && drag.from) { const t = nearest(drag.from[0] + (e.clientX - drag.x0) / view.cam.z, drag.from[1] + (e.clientY - drag.y0) / view.cam.z); if (t && (t.x !== place.x || t.y !== place.y)) putAt(t); } } else if (drag.far > 8) { view.cam.x -= dx / view.cam.z; view.cam.y -= dy / view.cam.z; view.bound(s); } drag.x = e.clientX; drag.y = e.clientY; }
 });
 function endStroke() { if (stroke?.changed) { undo.push(stroke.before); if (undo.length > 40) undo.shift(); keep(); } stroke = null; bars(); sheet(); hint(); }
 function up(e) {
@@ -220,7 +254,7 @@ map.addEventListener('pointerup', up); map.addEventListener('pointercancel', up)
 map.addEventListener('wheel', e => { e.preventDefault(); view.zoomAt(e.clientX, e.clientY, Math.exp(-e.deltaY * .0015)); view.bound(s); }, { passive: false });
 function tap(px, py) {
   const t = view.tileAt(s, px, py);
-  if (place) { if (!t) return; Object.assign(place, t, { ok: G.canNest(s, t.x, t.y, place.moving), kind: G.preview(s, t.x, t.y, place.moving ? place.moving.egg : place.egg).kind }); sfx(place.ok ? 'tap' : 'no'); return sheet(); }
+  if (place) return putAt(nearest(...view.toWorld(px, py), 60));
   const k = view.snackAt(s, px, py), over = view.nestAtPoint(s, life, px, py, true);
   if (k && !over) { const a = life.call(s, k); if (a) { sfx('voice', a.kind); view.fx({ type: 'heart', a }, s); say(`${s.nests.find(n => n.id === a.id).name} is coming for the ${SNACKS[k.kind]}.`, 3); } else { sfx('no'); say('Nobody is in the mood for a snack just now.'); } return; }
   if (watch && !over) { watch = false; document.body.classList.remove('watch'); said = null; hint(); return; }
@@ -265,15 +299,16 @@ let prev = 0, lag = 16;
 function frame(ms) {
   const dt = Math.min(.1, (ms - prev) / 1000 || 0); prev = ms; clock += dt; if (!document.hidden && dt < .1) lag += (dt * 1000 - lag) * .02; if (lag > 30 && view.d > 1.25) { view.d = Math.max(1.25, view.d - .4); view.resize(view.d); lag = 16; } // ease off on slow phones pass();
   for (const e of life.update(s, dt)) lively(e);
+  follow(dt);
   // Slide the island up when a panel would cover what you are looking at
-  const o = sel && (life.of(sel) || sel) || tile || (place?.x != null ? place : null); let up = 0;
+  const o = sel && (life.of(sel) || sel) || tile; let up = 0;
   if (o && !$('sheet').hidden) { const [a, b] = iso(o.x, o.y); up = Math.max(0, view.toScreen(a, b)[1] + view.shift + 40 * view.cam.z - $('sheet').getBoundingClientRect().top); }
   if (!stroke && !drag && !pinch) view.shift += (up - view.shift) * (view.calm ? 1 : Math.min(1, dt * 9));
   view.draw(s, { life, sel, tile, place, hover: $('veil').hidden ? hover : null }, clock, dt);
-  if ((slow += dt) > .25) { slow = 0; bars(); sheet(); hint(); if (clock - saved > 10) keep(); } requestAnimationFrame(frame);
+  if ((slow += dt) > .25) { slow = 0; if (place) survey(); bars(); sheet(); hint(); if (clock - saved > 10) keep(); } requestAnimationFrame(frame);
 }
-function begin(game) { s = game; life = new Life(); life.still = view.calm; undo = []; view.was = []; view.pop = []; view.bits = []; barKey = ''; said = null; setTool('look', true); clearSel(); fit(); bars(); hint(); last = Date.now(); }
-addEventListener('resize', () => { view.resize(); fit(); });
+function begin(game) { s = game; place = before = resume = null; life = new Life(); life.still = view.calm; undo = []; view.was = []; view.pop = []; view.bits = []; barKey = ''; said = null; setTool('look', true); clearSel(); fit(); bars(); hint(); last = Date.now(); }
+addEventListener('resize', () => { view.resize(); before = resume = null; fit(); });
 document.addEventListener('visibilitychange', () => { if (document.hidden) { pass(); keep(); sound?.ctx.suspend?.(); } else { pass(); if (sound && !quiet) sound.ctx.resume(); } }); addEventListener('pagehide', keep);
 
 let old = null; try { old = JSON.parse(store.get(KEY)); } catch { /* start fresh */ } const back = old && G.load(JSON.stringify(old.s));

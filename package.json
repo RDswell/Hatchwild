@@ -1,1 +1,1 @@
-{"name":"hatchwild","version":"0.3.0","private":true,"type":"module","license":"GPL-3.0-only","scripts":{"test":"node test/play.mjs && node test/family.mjs"}}
+{"name":"hatchwild","version":"0.3.1","private":true,"type":"module","license":"GPL-3.0-only","scripts":{"test":"node test/play.mjs && node test/family.mjs"}}

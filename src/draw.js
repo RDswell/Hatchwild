@@ -81,7 +81,7 @@ export class View {
     const { g, cam, d } = this; g.setTransform(d, 0, 0, d, 0, 0); this.drawSky(t);
     g.save(); g.translate(this.w / 2, this.h / 2 - this.shift); g.scale(cam.z, cam.z); g.translate(-cam.x, -cam.y);
     this.drawUnder(s);
-    const who = s.nests.filter(n => n.kind && n !== ui.place?.moving && ui.life?.of(n)).map(n => ({ n, a: ui.life.of(n) })).sort((p, q) => p.a.x + p.a.y - q.a.x - q.a.y), high = who.filter(m => m.a.fly && m.a.leg), low = who.filter(m => !high.includes(m));
+    const who = s.nests.filter(n => n.kind && n !== ui.place?.moving && ui.life?.of(n)).map(n => ({ n, a: ui.life.of(n) })).sort((p, q) => p.a.x + p.a.y - q.a.x - q.a.y), high = who.filter(m => m.a.fly && m.a.leg), low = who.filter(m => !high.includes(m)), all = [...who]; if (ui.place) { high.length = 0; low.length = 0; }
     const sel = ui.sel, want = sel?.kind && CREATURES[sel.kind].land, near = (a, x, y, k) => a && Math.abs(a.x - x) <= k && Math.abs(a.y - y) <= k, hide = ui.place?.moving;
     for (let k = 0; k <= s.size * 2 - 2; k++) for (let x = Math.max(0, k - s.size + 1); x <= Math.min(k, s.size - 1); x++) {
       const y = k - x, i = y * G.MAX + x, land = G.landAt(s, x, y), [px, py] = iso(x, y), n = G.nestAt(s, x, y), ghost = ui.place && ui.place.x === x && ui.place.y === y, flat = (n && n !== hide) || ghost, up = A.lift(land);
@@ -92,16 +92,22 @@ export class View {
       if (sel?.kind && near(sel, x, y, G.REACH)) this.ring(px, py, up, land === want ? '#fff' : '#ffffff40', land === want ? '#ffffff30' : null);
       else if (sel?.kind && near(sel, x, y, G.SWAY)) this.ring(px, py, up, A.glow(sel.kind) + (sel.stage === 2 ? 'cc' : '55'), null, .9);
       if (sel && !sel.kind && near(sel, x, y, 1)) this.ring(px, py, up, '#fff8');
+      const suits = ui.place?.spots?.get(x + ',' + y); if (suits) { const q = this.calm ? .5 : .5 + Math.sin(t * 3 - (x + y) * .5) * .2; g.globalAlpha = q; this.ring(px, py, up, '#fff', A.glow(suits), .84); g.globalAlpha = 1; }
       if (ui.place && near(ui.place, x, y, 1)) this.ring(px, py, up, ui.place.ok ? '#fffc' : '#ff6f7dcc', ui.place.ok ? '#ffffff22' : '#ff6f7d33');
       if (ui.tile && ui.tile.x === x && ui.tile.y === y || ui.hover && ui.hover.x === x && ui.hover.y === y) this.ring(px, py, up, '#fff', '#ffffff2e');
       if (n && n !== hide) { g.save(); g.translate(px, py - up); this.nest(s, n, t, ui.life); g.restore(); }
-      if (ghost) { g.save(); g.translate(px, py - up); g.globalAlpha = ui.place.ok ? 1 : .5; A.nest(g); if (hide?.kind) A.creature(g, hide.kind, hide.stage, { t, seed: hide.id }); else A.egg(g, { t, seed: 3, type: ui.place.egg, asleep: !ui.place.kind, glow: A.glow(ui.place.kind) }); A.nestFront(g); g.restore(); }
       if (y === Math.max(0, k - s.size + 1)) { // the last tile of this row: now whoever stands on the row
-        for (const o of s.snacks) if (o.x + o.y === k) { const [a, b] = iso(o.x, o.y); g.save(); g.translate(a, b + 4 - A.lift(G.landAt(s, o.x, o.y))); A.snack(g, o.kind, this.calm ? 0 : t + o.id); g.restore(); }
+        if (!ui.place) for (const o of s.snacks) if (o.x + o.y === k) { const [a, b] = iso(o.x, o.y); g.save(); g.translate(a, b + 4 - A.lift(G.landAt(s, o.x, o.y))); A.snack(g, o.kind, this.calm ? 0 : t + o.id); g.restore(); }
         for (const m of low) if (Math.ceil(m.a.x + m.a.y - .02) === k) this.dragon(s, m.n, m.a, t, ui.life);
       }
     }
     for (const m of high) this.dragon(s, m.n, m.a, t, ui.life);
+    if (ui.place) { // everyone turns see-through while a nest is being placed, and the egg goes on top
+      const c = this.veil ||= document.createElement('canvas'); if (c.width !== this.c.width || c.height !== this.c.height) { c.width = this.c.width; c.height = this.c.height; }
+      const real = this.g, v = c.getContext('2d'); v.setTransform(1, 0, 0, 1, 0, 0); v.clearRect(0, 0, c.width, c.height); v.setTransform(real.getTransform()); this.g = v; for (const m of all) this.dragon(s, m.n, m.a, t, ui.life); this.g = real;
+      g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = .3; g.drawImage(c, 0, 0); g.restore();
+      if (ui.place.x != null) { const p = ui.place, [a, b] = iso(p.x, p.y), top = b - A.lift(G.landAt(s, p.x, p.y)), hop = this.calm ? 0 : Math.abs(Math.sin(t * 3)) * 5; g.save(); g.translate(a, top); A.nest(g); g.save(); if (hide?.kind) A.creature(g, hide.kind, hide.stage, { t, seed: hide.id }); else A.egg(g, { t, seed: 3, type: p.egg, asleep: !p.kind, glow: A.glow(p.kind) }); g.restore(); A.nestFront(g); g.translate(0, -(hide?.kind ? [54, 72, 102][hide.stage] : 42) - hop); g.beginPath(); g.moveTo(-8, -9); g.lineTo(8, -9); g.lineTo(0, 1); g.closePath(); g.fillStyle = '#fff'; g.fill(); g.restore(); }
+    }
     for (const b of this.bits) { b.age += dt; if (b.age < 0) continue; b.vy += b.g * dt; b.x += b.vx * dt; b.y += b.vy * dt; const k = 1 - b.age / b.life; if (k <= 0) continue; g.globalAlpha = Math.min(1, k * 1.6) * (b.a || 1); g.fillStyle = b.color; if (b.heart) { const q = b.r; g.beginPath(); g.moveTo(b.x, b.y + q); g.bezierCurveTo(b.x - q * 2, b.y - q * .3, b.x - q, b.y - q * 1.5, b.x, b.y - q * .4); g.bezierCurveTo(b.x + q, b.y - q * 1.5, b.x + q * 2, b.y - q * .3, b.x, b.y + q); g.fill(); } else if (b.ring) { g.strokeStyle = b.color; g.lineWidth = 1.3; g.beginPath(); g.arc(b.x, b.y, b.r + 1, 0, TAU); g.stroke(); } else if (b.text) { g.font = `800 ${b.big ? 17 : 14}px "Alegreya Sans",sans-serif`; g.textAlign = 'center'; g.fillText(b.text, b.x, b.y); } else { g.beginPath(); g.arc(b.x, b.y, b.r * (b.grow ? 2 - k : k), 0, TAU); g.fill(); } }
     g.globalAlpha = 1; this.bits = this.bits.filter(b => b.age < b.life); g.restore();
   }
