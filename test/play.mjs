@@ -133,3 +133,10 @@ console.log('ok  0.1 saves, trust, snacks');
   }
   console.log(`ok  the simple way hatches ${born} of ${total} as chosen, and leaves ${kept} content once grown; all four on ${four} of ${orders.length} islands`); assert.equal(born, total); assert.ok(kept / total > .8);
 }
+
+// 9. No comment has swallowed code after it on the same line, which once stopped the game's clock
+{
+  const { readFileSync, readdirSync } = await import('node:fs'), dir = new URL('../src/', import.meta.url), bad = [];
+  for (const f of readdirSync(dir)) readFileSync(new URL(f, dir), 'utf8').split('\n').forEach((l, i) => { const c = l.match(/(?:^|\s)\/\/ (.*)$/)?.[1]; if (c && /;\s*[}]*\s*$|=>|\w\(.*\);/.test(c)) bad.push(`${f}:${i + 1} ${c.slice(-60)}`); });
+  assert.deepEqual(bad, []); console.log('ok  no code hidden in comments');
+}

@@ -91,18 +91,22 @@ coming. The first egg hatches in 1 minute, the next in 3, and later ones in up t
 
 ## Love
 
-Any two grown creatures can fall in love, unless they are close family.
+Any two **grown** creatures can fall in love, unless they are close family. **You choose the couple:** tap one, then Date,
+and it goes to court the other in its own way. Neighbours become friends by themselves, but never sweethearts.
 
-**Strangers → friends → sweethearts → mates.** Affection grows when they nest near each other, play, share food or
-fight on the same side. Each creature has a temperament (bold, gentle, playful, shy or proud). It decides how they
-court: a proud griffin brings gifts, a playful kelpie starts a chase. Some pairs take longer, but none are impossible.
+**Strangers → friends → sweethearts → mates.** A date is worth more when the two suit each other, and living within 3
+tiles helps all the time. Friends of a kind and creatures of the same nature are a great match. Rivals, and opposite
+natures (bold and shy, playful and proud), take patience. No pair is impossible.
 
-- **Together:** sweethearts want nests within 3 tiles of each other. A fire dragon in love with a frost dragon is
-  the hardest and best land puzzle in the game.
-- **Eggs:** mates lay an egg now and then. The land around it chooses which parent's kind hatches, and the hatchling
-  mixes both parents' colour, pattern, size and temperament.
-- **Quarrels:** a bad home or long separation cools things down. Fixing the cause always mends it.
-- **Across islands:** your creature can court one on a friend's island. When they become mates, both islands get an egg.
+- **Natures:** bold, gentle, playful, shy or proud. A bold one flies over and shows off, a shy one walks up with flowers.
+- **Together:** sweethearts want nests within 3 tiles. Living close, each needs 2 fewer tiles, and they stop being rivals.
+  Move them closer finds a spot and shapes the land. Mates make 4 more Wonder a minute each.
+- **Quarrels:** kept apart or unhappy for 2 or 3 minutes, a couple quarrels. Putting that right always mends it.
+- **Eggs:** content mates lay an egg every few minutes. You choose which parent's kind hatches. The little one can take its
+  body colours from one side and its wings or mane from the other, with markings, size and nature from both. About 1 in 14
+  is born with rare gold, moon-silver or night-dark colouring.
+- **Goodbye:** a creature can leave to live on another island, which makes room. Its family remembers it.
+- **Across islands (0.8):** your creature can court one on a friend's island. When they become mates, both islands get an egg.
 
 ## Combat
 
@@ -146,7 +150,7 @@ Each milestone ends in a playable build. It is finished when its "done when" is 
 | 0.2 (done) | Alive | Walking, flying, swimming, naps, visits, chases, play fights, petting, trust, snacks, a watch mode, more sounds | You want to watch them with nothing left to do |
 | 0.3 (done) | A bigger family | Feathered and hoofed eggs, eight new creatures, wishes, friendships and rivalries | Two islands with the same creatures look different |
 | 0.4 (done) | Better looking, simpler hatching | Land, eggs, nests, clouds and rock rendered in 3D, light on creatures, waterfalls, a hatching burst, hatching in two taps | Anyone can hatch a dragon without being told how |
-| 0.5 | Love | Temperaments, courtship, mates, eggs that mix both parents, quarrels | Players plan their island around a couple |
+| 0.5 (done) | Love | Natures, dates, courtship, mates, eggs that mix both parents, quarrels | Players plan their island around a couple |
 | 0.6 | Combat | Arena, secret turns, the three moves, mates' joint attack, practice against the computer | Two very different teams both win about half the time |
 | 0.7 | Multiplayer combat | Room codes and links, matches between two phones, reconnecting, rematches, ribbons | Two phones finish a match, and ask for another |
 | 0.8 | Visits | Seeing a friend's island, love across islands, trading eggs | An egg hatches with parents from two islands |
@@ -162,11 +166,12 @@ The same way as [Keepstone](https://github.com/RDswell/Keepstone), reusing what 
 - Plain JavaScript modules and one canvas. No build step, no accounts, hosted on GitHub Pages.
 - `src/sim.js`: all the rules. Never touches the page, so it runs in Node.
 - `src/art.js`, `src/beasts.js`: the creatures, drawn live in code.
+- `test/love.mjs`: every pairing courts, finds a home together and raises a little one.
 - `test/page.py` opens the real page and checks that time passes and an egg hatches.
 - `src/creatures.js`: every creature as data. A new one should need a table row and art, not new rules.
 - `src/life.js`: what dragons do all day. It never changes the rules, isn't saved, and also runs in Node.
 - `src/draw.js`, `src/main.js`, `src/sound.js`: painting, input and saving, sound made in code.
-- Later: `src/love.js`: affection, courtship and what hatchlings inherit. `src/battle.js`: the rules of a match. Neither
+- Later: `src/battle.js`: the rules of a match. Neither
   touches the page.
 - Later: `src/net.js`: links two phones directly with PeerJS, adapted from Keepstone. Both phones run the same match rules
   and compare results each turn. Each locks in its orders before seeing the other's, so nobody can peek.

@@ -72,4 +72,11 @@ export const WISHES = {
 // Snacks grow on land. Anyone will eat one, but those who love it get twice as much from it.
 export const SNACKS = { fire: 'ember pepper', frost: 'frostberry', water: 'silver fish', forest: 'star fruit', dune: 'sun fig', crag: 'golden nut', meadow: 'honey clover' };
 export const SNACK_LAND = { volcano: 'fire', snowpeak: 'frost', lake: 'water', jungle: 'forest', dune: 'dune', crag: 'crag', meadow: 'meadow' };
+// Every creature has a nature of its own. It decides how it spends its day and how it courts.
+export const TEMPERS = { bold: 'bold', gentle: 'gentle', playful: 'playful', shy: 'shy', proud: 'proud' };
+export const OPPOSITE = { bold: 'shy', shy: 'bold', playful: 'proud', proud: 'playful', gentle: null };
+// Looks are inherited: whose colours the body and the wings or mane take, the markings, and the size
+export const MARKS = ['plain', 'spots', 'stripes', 'patches', 'stars'];
+export const RARE = ['gold', 'moon', 'night'];
+export const LEVELS = ['Strangers', 'Friends', 'Sweethearts', 'Mates'];
 export const STAGES = ['Hatchling', 'Young', 'Grown'];

@@ -24,5 +24,18 @@ with sync_playwright() as p:
     assert time > 3, f'the clock is stuck at {time}'
     assert kind and happy, 'the egg did not hatch content'
     page.wait_for_selector('#card h1')
+    # Two grown neighbours go on a date, by tapping, in real time
+    page.click('#card .go')
+    page.evaluate('''() => { const { s, G } = hatchwild, a = s.nests[0]; a.stage = 2; a.name = 'Ember'; s.size = 9;
+      const b = { ...a, id: 77, kind: 'frost', name: 'Rime', x: 8, y: 8, p: 0, temper: 'shy' }; s.nests.push(b); const p = G.plan(s, 'frost', b); G.settle(s, b, p.x, p.y); }''')
+    page.wait_for_timeout(700)
+    page.keyboard.press('Escape')
+    page.wait_for_timeout(900)
+    x, y = page.evaluate('() => { const h = hatchwild, [a, b] = h.view.at(h.s, h.life, h.s.nests[0]); return h.view.toScreen(a, b - 20); }')
+    page.mouse.click(x, y)
+    page.locator('#sheet button', has_text='Date').click()
+    page.locator('.dates button', has_text='Rime').click()
+    page.wait_for_function('hatchwild.s.dates === 1', timeout=25000)
+    assert page.evaluate('hatchwild.s.bonds[0].love') > 3 and not errors, errors
     browser.close()
-print(f'ok  the page keeps time, and a {kind} hatches content in two taps')
+print(f'ok  the page keeps time, and a {kind} hatches content in two taps, and grown neighbours go on a date')

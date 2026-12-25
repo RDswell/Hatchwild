@@ -1,7 +1,7 @@
 // Draws land, eggs and nests from the sheets that tools/bake.py renders, and creatures live, so they can move.
 import { rng } from './sim.js';
 import { LAND } from './creatures.js';
-import { beast, isBeast, beastMouth } from './beasts.js';
+import { beast, isBeast, beastMouth, colours } from './beasts.js';
 const TAU = Math.PI * 2;
 export const HW = 32, HH = 16;               // half a tile, wide and tall
 export const RISE = 15;                      // how far high ground stands up
@@ -39,6 +39,28 @@ const SKIN = {
 };
 const GLOW = { phoenix: '#ffb03d', thunderbird: '#a9a6ff', caladrius: '#fff2c0', unicorn: '#ffb3e0', kelpie: '#7fe0b0', pegasus: '#bfe0ff', qilin: '#8ff0c4' };
 export const glow = k => SKIN[k]?.glow || GLOW[k] || '#cbb7ff';
+// Little ones can take their body colours from one parent and their wings or mane from the other. A few are born in rare colours.
+const RARE = {
+  gold: { hi: '#fff6bd', mid: '#f4c842', lo: '#b9801f', line: '#5a3510', belly: '#fffbe2', wing: '#ffe681', wing2: '#dd9f2c' },
+  moon: { hi: '#ffffff', mid: '#cfd6ec', lo: '#8b91bd', line: '#363a63', belly: '#ffffff', wing: '#e9ecff', wing2: '#a9afe2' },
+  night: { hi: '#7468b8', mid: '#3a3175', lo: '#1f1949', line: '#0c0926', belly: '#9a90e0', wing: '#8a7bea', wing2: '#433998' },
+};
+const own = k => RARE[k] || SKIN[k] || colours(k), mixes = {};
+export function paint(kind, genes) {
+  const c = own(kind); if (!genes || genes.coat === kind && genes.wing === kind) return c; const key = kind + genes.coat + genes.wing; if (mixes[key]) return mixes[key];
+  const b = own(genes.coat), w = own(genes.wing), p = { ...c }; if (genes.coat !== kind) { for (const k of ['hi', 'mid', 'lo', 'line']) p[k] = b[k]; if (p.belly) p.belly = b.belly || b.nose; if (p.nose) p.nose = b.nose || b.belly; }
+  if (genes.wing !== kind) { const one = w.wing || w.mane, two = w.wing2 || w.mane2; if (w.mane && !w.wing || p.mane) { p.mane &&= w.mane || one; p.mane2 &&= w.mane2 || two; } if (p.wing) { p.wing = one; p.wing2 = two; } if (p.trim && !w.trim) p.trim = one; else if (p.trim) p.trim = w.trim; }
+  return mixes[key] = p;
+}
+// Markings across the body, drawn inside its outline
+export function marks(g, c, genes, x, y, w, h) {
+  const m = genes?.mark; if (!m || m === 'plain') return; const r = rng(11); g.save(); g.globalAlpha = m === 'stars' ? 1 : .8; g.fillStyle = m === 'stars' ? '#fff0a0' : c.lo; if (m === 'stars') { g.strokeStyle = c.line; g.lineWidth = .7; }
+  if (m === 'spots') for (let i = 0; i < 13; i++) oval(g, x + r() * w, y + r() * h * .8, 1.6 + r() * 2.2, 1.4 + r() * 1.8, c.lo);
+  if (m === 'patches') for (let i = 0; i < 4; i++) { const a = x + w * (.12 + i * .26), b = y + h * (.15 + r() * .45); oval(g, a, b, 6.5, 5, c.lo, r() * 3); oval(g, a + 4, b + 3, 4.500, 4, c.lo); }
+  if (m === 'stripes') for (let i = 0; i < 6; i++) { const a = x + w * (.06 + i * .17); g.beginPath(); g.moveTo(a, y - 1); g.quadraticCurveTo(a + 5, y + h * .3, a + 1, y + h * .62); g.quadraticCurveTo(a - 1, y + h * .3, a - 3.500, y - 1); g.fill(); }
+  if (m === 'stars') for (let i = 0; i < 9; i++) { const a = x + w * (.08 + r() * .84), b = y + h * (.08 + r() * .7), q = 2 + r() * 1.800; g.beginPath(); for (let j = 0; j < 8; j++) { const z = j % 2 ? q * .38 : q * 1.500, k = j * Math.PI / 4; g.lineTo(a + Math.cos(k) * z, b + Math.sin(k) * z); } g.closePath(); g.stroke(); g.fill(); }
+  g.restore();
+}
 export const AGE = [{ s: .52, head: 1.62, wing: .5, neck: .45 }, { s: .76, head: 1.24, wing: .82, neck: .8 }, { s: 1.12, head: 1, wing: 1.12, neck: 1 }];
 
 export const shade = (g, y0, y1, a, b, c) => { const l = g.createLinearGradient(0, y0, 0, y1); l.addColorStop(0, a); l.addColorStop(.45, b); l.addColorStop(1, c); return l; };
@@ -80,7 +102,7 @@ const POSE = {
 // o: { t, seed, pose: sit walk swim fly sleep, step, sad, hop 0..1, mouth 0..1, shut, flap }
 export function creature(g, kind, stage, o = {}) {
   if (isBeast(kind)) return beast(g, kind, stage, o);
-  const c = SKIN[kind], A = AGE[stage], t = (o.t || 0) + (o.seed || 0) * 1.7, breath = Math.sin(t * 1.9), sad = o.sad ? 1 : 0, hop = o.hop || 0;
+  const c = paint(kind, o.genes), A = AGE[stage], t = (o.t || 0) + (o.seed || 0) * 1.7, breath = Math.sin(t * 1.9), sad = o.sad ? 1 : 0, hop = o.hop || 0;
   g.save(); g.lineJoin = 'round'; g.scale(A.s, A.s); 
   g.translate(0, -Math.sin(hop * Math.PI) * 13); g.scale(1, 1 + breath * .012);
   const O = () => { g.lineWidth = 2.6 / Math.sqrt(A.s); };
@@ -104,7 +126,7 @@ export function creature(g, kind, stage, o = {}) {
   };
   if (!sleep) drawTail();
   if (sleep) {
-    g.beginPath(); g.ellipse(-1, -10, 20, 10.6, .04, 0, TAU); O(); blob(g, body, c.line);
+    g.beginPath(); g.ellipse(-1, -10, 20, 10.6, .04, 0, TAU); O(); blob(g, body, c.line); g.save(); g.clip(); marks(g, c, o.genes, -20, -20, 40, 18); g.restore();
     g.beginPath(); g.ellipse(-9, -6.4, 9.6, 6.8, -.1, 0, TAU); blob(g, leg, c.line); drawTail();
   } else if (walk) {
     const ph = (o.step || 0) * Math.PI * 2, paw = (x, y, k, fill, near) => { // a leg swings from the hip; in the air they tuck back
@@ -113,20 +135,20 @@ export function creature(g, kind, stage, o = {}) {
     };
     paw(12, -15, 2.6, c.lo); paw(-9, -15, .4, c.lo);
     g.beginPath(); g.moveTo(17, -27); g.bezierCurveTo(24, -19, 17, -9, 5, -8.5); g.bezierCurveTo(-8, -7, -22, -8, -20, -18); g.bezierCurveTo(-18, -29, 6, -33, 17, -27); O(); blob(g, body, c.line);
-    g.save(); g.clip(); oval(g, 8, -9, 17, 6, c.belly, -.12); g.restore();
+    g.save(); g.clip(); marks(g, c, o.genes, -20, -31, 40, 25); oval(g, 8, -9, 17, 6, c.belly, -.12); g.restore();
     paw(8, -14, 0, leg, true); paw(-13, -14, 3, leg, true); oval(g, 8, -15.5, 5.8, 4.4, c.mid); oval(g, -13, -15.5, 5.8, 4.4, c.mid);
   } else {
     // far front leg, body, hind leg, near front leg
     O(); tube(g, [[7, -20], [13, -10], [12, -1]], 5, 3.6, c.lo, c.line);
     g.beginPath(); g.moveTo(8, -36); g.bezierCurveTo(19, -26, 17, -6, 5, -1); g.bezierCurveTo(-6, 2, -20, 1, -18, -12); g.bezierCurveTo(-16, -26, -8, -40, 8, -36); O(); blob(g, body, c.line);
-    g.save(); g.clip(); oval(g, 13, -17, 9.5, 17, c.belly, -.12); g.strokeStyle = c.line + '33'; g.lineWidth = 1.4; for (let i = 0; i < 4; i++) { g.beginPath(); g.moveTo(5, -27 + i * 7); g.quadraticCurveTo(12, -24 + i * 7, 20, -28 + i * 7); g.stroke(); } g.restore();
-    g.beginPath(); g.ellipse(-7, -8.5, 9.5, 8.6, -.3, 0, TAU); O(); blob(g, shade(g, -17, 0, c.hi, c.mid, c.mid), c.line); g.beginPath(); g.ellipse(0, -1.6, 7, 3.2, 0, 0, TAU); blob(g, c.mid, c.line);
+    g.save(); g.clip(); marks(g, c, o.genes, -18, -37, 34, 38); oval(g, 13, -17, 9.5, 17, c.belly, -.12); g.strokeStyle = c.line + '33'; g.lineWidth = 1.4; for (let i = 0; i < 4; i++) { g.beginPath(); g.moveTo(5, -27 + i * 7); g.quadraticCurveTo(12, -24 + i * 7, 20, -28 + i * 7); g.stroke(); } g.restore();
+    g.beginPath(); g.ellipse(-7, -8.5, 9.5, 8.6, -.3, 0, TAU); O(); blob(g, shade(g, -17, 0, c.hi, c.mid, c.mid), c.line); g.save(); g.clip(); marks(g, c, o.genes, -16, -18, 19, 24); g.restore(); O(); g.beginPath(); g.ellipse(0, -1.6, 7, 3.2, 0, 0, TAU); blob(g, c.mid, c.line);
     tube(g, [[4, -21], [5, -10], [8, -1.5]], 5.4, 4, leg, c.line); g.beginPath(); g.ellipse(9.5, -1.2, 5.2, 3, 0, 0, TAU); O(); blob(g, c.mid, c.line);
     oval(g, 3.4, -20, 5.6, 3.6, c.mid);
   }
   // neck
   const nl = (sleep ? 0 : walk ? 13 : 17) * A.neck, nod = o.mouth && !sleep ? o.mouth * 3 : 0, look = sleep ? 0 : Math.sin(t * .7) * 1.6, hx = P.head[0] + look + sad * 5 + nod, hy = P.head[1] - nl + breath * .7 + sad * 9 + nod;
-  O(); tube(g, [P.neck, [P.bend[0], P.bend[1] - nl * .6], [hx, hy]], 8.4, 6, kind === 'griffin' ? c.belly : shade(g, hy, P.neck[1] + 1, c.hi, c.hi, c.mid), c.line);
+  O(); tube(g, [P.neck, [P.bend[0], P.bend[1] - nl * .6], [hx, hy]], 8.4, 6, kind === 'griffin' ? c.belly : shade(g, hy, P.neck[1] + 1, c.hi, c.hi, c.mid), c.line); g.save(); g.clip(); marks(g, c, o.genes, Math.min(hx, P.neck[0]) - 9, hy + 2, 24, Math.max(14, P.neck[1] - hy) * 1.2); g.restore();
   if (walk) oval(g, 10.5, -21.5, 6.6, 4.6, shade(g, -32, 2, c.hi, c.mid, c.lo)); else if (!sleep) oval(g, 5, -30, 7.6, 4.6, body); // hide the join
   // spines down the neck and back
   if (kind === 'griffin') { // a ruff of feathers where the eagle meets the lion
@@ -187,13 +209,16 @@ export function nest(g) { g.drawImage(halo('#1c0a3a'), -27, -10, 58, 23); oval(g
 export function nestFront(g) { if (pics.eggs) g.drawImage(pics.eggs, 392, 0, 392, 280, -28, -22, 56, 40); }
 
 const shell = (type, asleep) => made('egg' + type + !!asleep, 288, 352, (g, w, h) => {
-  const x = 784 + 288 * ['dragon', 'feather', 'hoof'].indexOf(type); if (!pics.eggs) { oval(g, 144, 190, 96, 124, '#ffe6c8'); return; } g.drawImage(pics.eggs, x, 0, w, h, 0, 0, w, h);
+  const love = type === 'love', x = 784 + 288 * ['dragon', 'feather', 'hoof'].indexOf(love ? 'feather' : type); if (!pics.eggs) { oval(g, 144, 190, 96, 124, '#ffe6c8'); return; } g.drawImage(pics.eggs, x, 0, w, h, 0, 0, w, h);
+  if (love) { // laid on the island: rosy, with little hearts
+    g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgba(255,120,168,.5)'; g.fillRect(0, 0, w, h); const r = rng(4); for (const [a, b, q] of [[100, 120, 15], [178, 96, 12], [150, 176, 19], [82, 208, 14], [208, 214, 16], [142, 256, 13], [138, 62, 9]]) { g.save(); g.translate(a, b); g.rotate((r() - .5) * .6); g.fillStyle = 'rgba(255,246,250,.92)'; g.beginPath(); g.moveTo(0, q); g.bezierCurveTo(-q * 2, -q * .3, -q, -q * 1.5, 0, -q * .4); g.bezierCurveTo(q, -q * 1.5, q * 2, -q * .3, 0, q); g.fill(); g.restore(); }
+  }
   if (asleep) { g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgba(112,104,150,.72)'; g.fillRect(0, 0, w, h); }
 });
 export function egg(g, o = {}) {
   const t = o.t || 0, p = Math.min(1, o.p || 0), near = Math.max(0, p - .55) / .45, w = (o.asleep ? 0 : Math.sin(t * (3 + near * 9)) * (.02 + near * .1) * (Math.sin(t * 1.1) > .1 - near ? 1 : .15)) + (o.nudge || 0) * Math.sin(t * 30) * .2;
   if (!o.asleep && o.glow) { const k = 74 + near * 26 + Math.sin(t * 2.2) * 5; g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha *= .42 + near * .35; g.drawImage(halo(o.glow), -k / 2, -16 - k / 2, k, k); g.restore(); }
-  g.save(); g.rotate(w); g.drawImage(shell(o.type || 'dragon', o.asleep), -18, -36, 36, 44);
+  g.save(); g.rotate(w); g.drawImage(shell(typeof o.type === 'object' && o.type ? 'love' : o.type || 'dragon', o.asleep), -18, -36, 36, 44);
   if (p > .6) { const n = Math.ceil((p - .6) / .4 * 7), line = (c, q) => { g.strokeStyle = c; g.lineWidth = q; g.lineJoin = 'miter'; g.beginPath(); g.moveTo(-11.500, -16); for (let i = 1; i <= n; i++) g.lineTo(-11.500 + i * 3.300, -16 + (i % 2 ? -4 : 2.500)); g.stroke(); }; line((o.glow || '#fff3c0') + 'cc', 4); line('#3a1c40', 1.4); }
   g.restore();
 }

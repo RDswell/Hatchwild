@@ -3,8 +3,8 @@
 A game about hatching mythical creatures and shaping a floating island for them to live on.
 For phone and desktop browsers.
 
-**Version 0.4:** twelve kinds of land and twelve creatures, from dragons to the phoenix, unicorn and
-qilin. They walk, fly, swim, nap, visit, play chase and show off. Love, combat and playing with a friend
+**Version 0.5, love:** twelve kinds of land and twelve creatures, from dragons to the phoenix, unicorn and
+qilin. They walk, fly, swim, nap, visit, play chase and show off. They can also fall in love and raise little ones that look like both parents. Combat and playing with a friend
 come later: see [PLAN.md](PLAN.md).
 
 ## Play
@@ -26,6 +26,9 @@ Pages, on GitHub and deploy from `main`.
   Move a nest and its effect goes with it.
 - **Friends, rivals and wishes.** Friends nearby make more Wonder. Rivals nearby need more land. Feathered and hoofed
   creatures each have a wish of their own. The Book lists what you have learned.
+- **Love.** Tap a grown creature, then Date, and pick who it should meet. Sweethearts want their nests within 3 tiles.
+  Content mates lay eggs, and the little ones mix both parents' colours, markings, size and nature.
+- **Fix its home** appears when someone is unhappy, and does what the land allows without upsetting others.
 - **Content creatures make Wonder,** which buys eggs and more land. Unhappy ones sulk until you fix their home.
 - **Dragons like company.** Stroke one with a finger, or tap a snack to call one over. Both win hearts, and each
   heart adds 1 Wonder a minute. A dragon's favourite snack grows on its own land and helps it grow faster.
@@ -49,6 +52,7 @@ Pages, on GitHub and deploy from `main`.
 
     node test/play.mjs
     node test/family.mjs
+    node test/love.mjs
     python3 test/page.py
 
 Scripted players try every corner layout and hatching order, checking that the four dragons can always share the first

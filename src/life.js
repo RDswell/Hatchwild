@@ -32,7 +32,7 @@ export class Life {
   go(s, a, x, y, then, { fast = 1, fly = false } = {}) {
     const p = fly ? null : this.path(s, a, x, y); a.path = p ? p.length ? p : [[x, y]] : [[x, y]]; a.fly = !p; a.fast = fast; a.then = then; a.leg = null; a.act = 'go'; a.t = 0; if (a.fly) this.tell('flap', a);
   }
-  set(a, act, dur, more) { a.act = act; a.t = 0; a.dur = dur; a.path = []; a.leg = null; a.then = null; a.fly = false; a.pal = null; Object.assign(a, more); }
+  set(a, act, dur, more) { a.act = act; a.t = 0; a.dur = dur; a.path = []; a.leg = null; a.then = null; a.fly = false; a.pal = null; a.next = null; Object.assign(a, more); }
   home(s, a, n, then, o) { if (Math.abs(a.x - n.x) + Math.abs(a.y - n.y) < .01) then(); else this.go(s, a, n.x, n.y, then, o); }
   // Room for one more here? Big dragons keep further apart.
   free(s, x, y, a, gap = 1) { const near = (p, q) => Math.max(Math.abs(p - x), Math.abs(q - y)) < gap; return G.inside(s, x, y) && ![...this.all.values()].some(b => b !== a && b.id !== a.id && (near(Math.round(b.x), Math.round(b.y)) || b.path.length && near(...b.path.at(-1)))); }
@@ -53,7 +53,12 @@ export class Life {
     if (this.still) return a.tired > .8 ? this.set(a, 'nap', 30) : rest();
     if (a.tired > 1) return this.home(s, a, n, () => this.set(a, 'nap', 18 + r() * 16));
     const like = CREATURES[a.kind].friends, k = r(), idle = [...this.all.values()].filter(b => b !== a && b.act === 'rest' && !b.sad && b.tired < 1 && Math.hypot(b.x - a.x, b.y - a.y) < 9);
-    if (k < .24 && idle.length) { const pals = idle.filter(b => like.includes(b.kind)); const l = pals.length && r() < .7 ? pals : idle; return this.visit(s, a, l[Math.floor(r() * l.length)]); }
+    const beau = G.partner(s, n), love = beau && this.of(beau); if (love && love.act === 'rest' && !love.sad && r() < .35) return this.visit(s, a, love);
+    // Each nature has its favourite way to spend the day
+    if (n.temper === 'playful' && idle.length && r() < .16 && this.chase(s, a, idle[Math.floor(r() * idle.length)])) return;
+    if ((n.temper === 'bold' || n.temper === 'proud') && r() < .1) return this.trick(a);
+    if (n.temper === 'shy' && r() < .16) return this.home(s, a, n, rest);
+    if (k < (n.temper === 'gentle' ? .32 : .24) && idle.length) { const pals = idle.filter(b => like.includes(b.kind)); const l = pals.length && r() < .7 ? pals : idle; return this.visit(s, a, l[Math.floor(r() * l.length)]); }
     if (k < .36 && idle.length && this.chase(s, a, idle[Math.floor(r() * idle.length)])) return;
     if (k < .46) return this.trick(a);
     if (k < .52) { this.tell('flap', a); return this.set(a, 'stretch', 1.4); }
@@ -68,7 +73,7 @@ export class Life {
     this.go(s, a, ...p, () => {
       if (b.pal !== a.id || b.act !== 'wait') return this.set(a, 'rest', 3);
       this.look(a, b); this.look(b, a); const spar = CREATURES[a.kind].rivals.includes(b.kind) && this.r() < .7;
-      this.set(a, spar ? 'spar' : 'nuzzle', 3.2, { pal: b.id }); this.set(b, spar ? 'spar' : 'nuzzle', 3.2, { pal: a.id, late: .8 }); if (spar) { this.tell('breath', a); this.tell('breath', b, { wait: .9 }); } else this.tell('heart', a);
+      this.set(a, spar ? 'spar' : 'nuzzle', 3.2, { pal: b.id }); this.set(b, spar ? 'spar' : 'nuzzle', 3.2, { pal: a.id, late: .8 }); if (spar) { this.tell('breath', a); this.tell('breath', b, { wait: .9 }); } else { this.tell('heart', a); this.tell('played', a, { b }); }
     });
     a.pal = b.id;
   }
@@ -80,12 +85,27 @@ export class Life {
     this.set(b, 'wait', 14, { pal: a.id });
     this.go(s, a, ...first, () => {
       if (b.pal !== a.id || b.act !== 'wait') return this.set(a, 'rest', 2); this.tell('squeak', a);
-      const end = x => () => { this.set(x, 'cheer', 1.6); this.tell('squeak', x); };
+      const end = x => () => { this.set(x, 'cheer', 1.6); this.tell('squeak', x); if (x === a) this.tell('played', a, { b }); };
       Object.assign(b, { act: 'go', path: way, leg: null, fly: false, fast: 2.3, then: end(b), pal: null }); Object.assign(a, { act: 'go', path: [[n.x, n.y], ...way.slice(0, -1)], leg: null, fly: false, fast: 2.2, then: end(a) });
     }, { fast: 1.5 }); return true;
   }
 
   // ---- things the player does ----
+  // Lets someone finish the step they are on, and then stops them
+  halt(a, then) { if (a.act === 'go' && a.leg) { if (!a.fly) a.path = [a.leg.to]; a.then = then; } else then(); }
+  // One goes to meet the other and courts them in its own way. Tells 'date' once they are together.
+  court(s, a, b, temper) {
+    a.snack = b.snack = null;
+    this.halt(b, () => this.halt(a, () => {
+      const p = this.beside(s, a, b) || [Math.round(b.x), Math.round(b.y)]; this.set(b, 'wait', 25); b.pal = a.id; this.look(b, a);
+      this.go(s, a, ...p, () => {
+        this.look(a, b); this.look(b, a); const end = () => { this.look(a, b); this.set(a, 'nuzzle', 3); this.set(b, 'nuzzle', 3, { late: .6 }); this.look(b, a); this.tell('adore', a, { b }); this.tell('date', a, { b }); };
+        this.set(b, 'wait', 9, { pal: a.id });
+        if (temper === 'playful') { this.set(a, 'cheer', 2.4, { next: end }); this.tell('squeak', a); } else { this.set(a, 'woo', 2.1, { next: end }); if (temper === 'bold' || temper === 'proud') this.tell('breath', a); if (temper === 'bold') this.tell('flap', a); if (temper !== 'bold') this.tell('gift', a, { b }); }
+      }, { fast: temper === 'shy' ? 1.1 : 1.8, fly: temper === 'bold' && CREATURES[a.kind].flies });
+      a.pal = b.id;
+    }));
+  }
   greet(a) { if (a.act === 'nap' || a.act === 'go' || a.sad) return; this.set(a, 'cheer', .8); }
   stroke(a) {
     if (a.act === 'nap' || a.snack || a.fly) return; // sleeps on, or has its mind on other things
@@ -110,14 +130,15 @@ export class Life {
       if (a.act === 'go') this.walk(s, a, dt);
       else {
         if (a.act === 'nap') { if ((a.zz = (a.zz || 0) - dt) <= 0) { a.zz = 2.2; this.tell('zzz', a); } if (a.t >= a.dur) { a.tired = 0; this.set(a, 'stretch', 1.4); this.tell('flap', a); } }
+        else if (a.t >= a.dur && a.next) { const f = a.next; a.next = null; f(); }
         else if (a.t >= a.dur) { if (sad) this.home(s, a, n, () => this.set(a, 'sulk', 4)); else this.choose(s, a, n); }
         a.x = Math.round(a.x); a.y = Math.round(a.y); a.z = this.ground(s, a.x, a.y);
       }
       const b = a.act === 'cheer' || a.act === 'nuzzle' ? a.t - (a.late || 0) : -1; if (a.act !== 'nuzzle') a.late = 0;
       a.hop = b < 0 ? 0 : a.act === 'cheer' ? (b / .8) % 1 : b < .7 ? b / .7 : 0;
       a.pose = a.act === 'nap' ? 'sleep' : a.act === 'go' && a.leg ? a.fly ? 'fly' : CREATURES[a.kind].walks === 'water' && DEEP.has(G.landAt(s, Math.round(a.x), Math.round(a.y))) ? 'swim' : 'walk' : 'sit';
-      a.mouth = a.act === 'eat' ? Math.max(0, Math.sin(a.t * 14)) : a.act === 'trick' || a.act === 'spar' ? (a.t > .25 && a.t < 1.2 ? 1 : 0) : 0;
-      a.shut = a.act === 'petted' || a.act === 'nuzzle' && a.t > .8; a.flap = a.act === 'stretch';
+      a.mouth = a.act === 'eat' ? Math.max(0, Math.sin(a.t * 14)) : a.act === 'trick' || a.act === 'spar' || a.act === 'woo' ? (a.t > .25 && a.t < 1.2 ? 1 : 0) : 0;
+      a.shut = a.act === 'petted' || a.act === 'nuzzle' && a.t > .8; a.flap = a.act === 'stretch' || a.act === 'woo';
     }
     for (const id of this.all.keys()) if (!seen.has(id)) this.all.delete(id);
     const out = this.out; this.out = []; return out;
@@ -139,5 +160,5 @@ export class Life {
     }
   }
 }
-const WORDS = { rest: 'resting', nap: 'napping', wait: 'waiting for a friend', nuzzle: 'nuzzling a friend', spar: 'play fighting', trick: 'showing off', stretch: 'stretching', cheer: 'happy', petted: 'purring', eat: 'eating', sulk: 'sulking' };
+const WORDS = { rest: 'resting', nap: 'napping', wait: 'waiting for a friend', nuzzle: 'nuzzling a friend', spar: 'play fighting', trick: 'showing off', woo: 'courting', stretch: 'stretching', cheer: 'happy', petted: 'purring', eat: 'eating', sulk: 'sulking' };
 export const doing = a => !a ? '' : a.sad ? 'sulking' : a.snack ? 'off to a snack' : a.act === 'go' ? a.fly ? 'flying' : a.fast > 2 ? 'playing chase' : a.pose === 'swim' ? 'swimming' : a.pal ? 'visiting a friend' : 'out for a walk' : WORDS[a.act] || 'resting';
