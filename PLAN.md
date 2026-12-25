@@ -57,16 +57,28 @@ Land with no match leaves the egg asleep, never wasted.
 | Lake | Water dragon | Pulls hot and cold back to mild |
 | Jungle | Forest dragon | Turns dry land damp |
 
-**Later eggs**
+**Feathered eggs** (after meeting 3 creatures) and **hoofed eggs** (after 5)
 
-| Egg | Creatures |
-|---|---|
-| Feathered | Phoenix (dune), griffin (crag), thunderbird (snow peak), caladrius (meadow) |
-| Hoofed | Unicorn (meadow), kelpie (lake), pegasus (crag), qilin (jungle) |
+| Hatches in | Creature | Once grown, within 3 tiles | Friends | Rivals |
+|---|---|---|---|---|
+| Dune | Phoenix | Dries low land | Qilin, fire dragon | Kelpie |
+| Crag | Griffin | Guards land, so nobody else can change it | Fire dragon | Pegasus |
+| Snow peak | Thunderbird | Rains on low land, one step wetter | Frost dragon, pegasus | Water dragon |
+| Meadow | Caladrius | Neighbours need 2 fewer tiles | Unicorn | |
+| Meadow | Unicorn | Neighbours make 3 more Wonder a minute | Forest dragon, caladrius | Kelpie |
+| Lake | Kelpie | Turns dry land damp | Water dragon | Unicorn, phoenix |
+| Crag | Pegasus | Neighbours grow twice as fast | Thunderbird | Griffin |
+| Jungle | Qilin | Eggs hatch twice as fast | Phoenix | |
+
+Friends within 4 tiles make 2 more Wonder a minute each. Rivals within 3 tiles each need 2 more tiles of land.
+Fire and frost dragons are rivals too.
+
+**Wishes:** each new creature hatches with one of its kind's two wishes, such as a quiet corner, a friend nearby, shade
+or a nest at the island's edge, and minds about it from the time it is young. So two islands with the same creatures
+still need different layouts.
 
 **A happy home** is enough of the right land within 2 tiles of the nest: 4 tiles for a hatchling, 6 when young and
-8 when grown. A grown creature's effect reaches one tile further than its home, so neighbours always matter. Later creatures add one wish
-each, such as a quiet corner or a friend nearby.
+8 when grown. A grown creature's effect reaches one tile further than its home, so neighbours always matter.
 
 **Trust:** each dragon has five hearts, won by stroking it (counts once a minute) and sharing snacks. A heart adds
 1 Wonder a minute. Snacks grow on the four dragon lands; tap one to call whoever likes it best. Neither is ever needed.
@@ -129,7 +141,7 @@ Each milestone ends in a playable build. It is finished when its "done when" is 
 |---|---|---|---|
 | 0.1 (done) | First hatch | Island, land brushes, dragon egg, 4 dragons, growth, homes, Wonder, touch controls, autosave | All 4 grown dragons can live happily on one island |
 | 0.2 (done) | Alive | Walking, flying, swimming, naps, visits, chases, play fights, petting, trust, snacks, a watch mode, more sounds | You want to watch them with nothing left to do |
-| 0.3 | A bigger family | Feathered and hoofed eggs, wishes, friendships and rivalries | Two islands with the same creatures look different |
+| 0.3 (done) | A bigger family | Feathered and hoofed eggs, eight new creatures, wishes, friendships and rivalries | Two islands with the same creatures look different |
 | 0.4 | Love | Temperaments, courtship, mates, eggs that mix both parents, quarrels | Players plan their island around a couple |
 | 0.5 | Combat | Arena, secret turns, the three moves, mates' joint attack, practice against the computer | Two very different teams both win about half the time |
 | 0.6 | Multiplayer combat | Room codes and links, matches between two phones, reconnecting, rematches, ribbons | Two phones finish a match, and ask for another |
@@ -146,7 +158,7 @@ The same way as [Keepstone](https://github.com/RDswell/Keepstone), reusing what 
 
 - Plain JavaScript modules and one canvas. No build step, no accounts, hosted on GitHub Pages.
 - `src/sim.js`: all the rules. Never touches the page, so it runs in Node.
-- `src/art.js`: every picture, drawn in code.
+- `src/art.js`, `src/beasts.js`: every picture, drawn in code.
 - `src/creatures.js`: every creature as data. A new one should need a table row and art, not new rules.
 - `src/life.js`: what dragons do all day. It never changes the rules, isn't saved, and also runs in Node.
 - `src/draw.js`, `src/main.js`, `src/sound.js`: painting, input and saving, sound made in code.
@@ -157,6 +169,7 @@ The same way as [Keepstone](https://github.com/RDswell/Keepstone), reusing what 
 - `tools/`: 3D models rendered to sprites, adapted from Keepstone. Pictures drawn in code until 0.7.
 - `test/play.mjs`: scripted players that check every creature can hatch, every set of creatures the game
   asks for can fit, nobody gets stuck without an egg, and old saves still load.
+- `test/family.mjs`: a solver that finds homes for all twelve creatures at once, whatever wishes they hatch with.
 - Later: `test/battle.mjs`: thousands of matches between scripted teams, to catch any creature, couple or move that wins
   too often, and to check that both phones always agree.
 

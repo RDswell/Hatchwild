@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>Hatchwild</title>
-<meta name="claude:search" content="Hatchwild is a relaxed creature game on a small floating island. The player raises, wets and warms land to make volcanoes, lakes, snow peaks and jungle, places dragon eggs, and the land decides which dragon hatches. Grown dragons change the land around them, so fitting all four in is a puzzle. Dragons walk, fly, nap and play, and can be petted and fed. Works with touch or mouse and saves in the browser. Also known as: dragon game, hatching game, creature collector, island builder.">
+<meta name="claude:search" content="Hatchwild is a relaxed creature game on a small floating island. The player raises, wets and warms land to make volcanoes, lakes, snow peaks and jungle, places eggs, and the land decides what hatches: dragons, birds such as the phoenix, or hoofed creatures such as the unicorn. Each has wishes, friends and rivals, so giving all twelve a home is a puzzle. They walk, fly, nap and play, and can be petted and fed. Works with touch or mouse and saves in the browser. Also known as: dragon game, hatching game, creature collector, island builder.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <style>
 @font-face{font-family:"Grenze Gotisch";font-weight:600;src:url(fonts/title.woff2) format("woff2");font-display:swap}
@@ -29,7 +29,7 @@ svg{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:
 #hint{text-align:left;font-weight:500;font-size:17px;padding:8px 14px;justify-self:start}
 </style>
 <div id="top"><div class="row"><div id="wonder" title="Wonder"><svg viewBox="0 0 24 24"><path d="M12 1l2.8 8.2L23 12l-8.200 2.800L12 23l-2.800-8.200L1 12l8.200-2.800z"/></svg><span id="w">0</span><small id="rate"></small></div>
-<button id="book" aria-label="Book of dragons"><svg viewBox="0 0 24 24"><path d="M12 6c-2-2-5-2-9-2v14c4 0 7 0 9 2 2-2 5-2 9-2V4c-4 0-7 0-9 2zM12 6v14"/></svg><span id="found"></span></button>
+<button id="book" aria-label="Book of creatures"><svg viewBox="0 0 24 24"><path d="M12 6c-2-2-5-2-9-2v14c4 0 7 0 9 2 2-2 5-2 9-2V4c-4 0-7 0-9 2zM12 6v14"/></svg><span id="found"></span></button>
 <button id="menu" aria-label="Menu"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button></div>
 <button id="hint" aria-live="polite"></button></div>
 
@@ -59,6 +59,7 @@ svg{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:
 #card:focus{outline:none}#card h1{font-size:40px}#card h2{font-size:26px}#card p{color:var(--dim)}#card .big{width:230px;height:200px;justify-self:center}
 .set{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;justify-self:center;width:100%}.set canvas{width:100%;aspect-ratio:1;background:var(--p2);border-radius:12px;display:block}
 .book{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.book div{background:var(--p2);border-radius:14px;padding:8px 10px 12px}.book canvas{width:100%;height:110px;display:block}.book b{display:block}.book p{font-size:15px;line-height:1.25}
+.nursery{display:grid;gap:8px;text-align:left}.nursery div{display:grid;grid-template-columns:56px minmax(0,1fr) auto;gap:10px;align-items:center;background:var(--p2);border-radius:14px;padding:8px 12px 8px 8px}.nursery canvas{width:56px;height:56px}.nursery span b{display:block}.nursery button{min-width:92px;background:var(--p)}.nursery button.go{background:var(--go)}.nursery button b{display:inline-flex;align-items:center;gap:3px}.nursery button svg{width:14px;height:14px;fill:currentColor;stroke:none}
 .lands{display:grid;grid-template-columns:auto repeat(3,minmax(0,1fr));gap:2px 6px;align-items:center;font-size:14px}.lands canvas{width:100%;max-width:92px}.lands span{display:block;line-height:1.1}.lands em{font-style:normal;color:var(--dim);text-align:left}
 </style>
 <div id="veil" hidden><div id="card" role="dialog" aria-modal="true" tabindex="-1"></div></div>

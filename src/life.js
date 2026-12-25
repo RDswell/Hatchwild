@@ -1,8 +1,8 @@
 // What dragons do all day: walk, fly, swim, nap, visit, chase and show off. None of it changes the rules in sim.js,
 // and none of it is saved. It never touches the page, so it runs in Node too.
 import * as G from './sim.js';
+import { CREATURES } from './creatures.js';
 const HIGH = new Set(['snowpeak', 'crag', 'volcano']), DEEP = new Set(['lake', 'hotspring']);
-const RIVAL = { fire: 'frost', frost: 'fire' };
 const SPEED = [1.1, 1, .95], RANGE = [2, 3, 4];
 
 export class Life {
@@ -13,7 +13,7 @@ export class Life {
   ground(s, x, y) { const l = G.landAt(s, x, y); return HIGH.has(l) ? 15 + (G.nestAt(s, x, y) ? 0 : 23) : l === 'ice' || DEEP.has(l) ? -4 : 0; }
   cost(s, a, x, y) {
     const n = G.nestAt(s, x, y); if (n) return n.id === a.id ? 1 : 0; const l = G.landAt(s, x, y);
-    if (DEEP.has(l)) return a.kind === 'water' ? 1 : 0; if (l === 'volcano') return a.kind === 'fire' ? 1.5 : 0; return HIGH.has(l) ? (a.kind === 'frost' ? 1.5 : 3) : 1;
+    if (DEEP.has(l)) return CREATURES[a.kind].walks === 'water' ? 1 : 0; if (l === 'volcano') return CREATURES[a.kind].walks === 'fire' ? 1.5 : 0; return HIGH.has(l) ? (CREATURES[a.kind].land === l ? 1.5 : 3) : 1;
   }
   path(s, a, tx, ty) {
     const M = G.MAX, sx = Math.round(a.x), sy = Math.round(a.y), best = { [sy * M + sx]: 0 }, from = {}, open = [[0, sx, sy]];
@@ -52,12 +52,12 @@ export class Life {
     const r = this.r, rest = () => this.set(a, 'rest', 3 + r() * 5);
     if (this.still) return a.tired > .8 ? this.set(a, 'nap', 30) : rest();
     if (a.tired > 1) return this.home(s, a, n, () => this.set(a, 'nap', 18 + r() * 16));
-    const k = r(), idle = [...this.all.values()].filter(b => b !== a && b.act === 'rest' && !b.sad && b.tired < 1 && Math.hypot(b.x - a.x, b.y - a.y) < 9);
-    if (k < .24 && idle.length) return this.visit(s, a, idle[Math.floor(r() * idle.length)]);
+    const like = CREATURES[a.kind].friends, k = r(), idle = [...this.all.values()].filter(b => b !== a && b.act === 'rest' && !b.sad && b.tired < 1 && Math.hypot(b.x - a.x, b.y - a.y) < 9);
+    if (k < .24 && idle.length) { const pals = idle.filter(b => like.includes(b.kind)); const l = pals.length && r() < .7 ? pals : idle; return this.visit(s, a, l[Math.floor(r() * l.length)]); }
     if (k < .36 && idle.length && this.chase(s, a, idle[Math.floor(r() * idle.length)])) return;
     if (k < .46) return this.trick(a);
     if (k < .52) { this.tell('flap', a); return this.set(a, 'stretch', 1.4); }
-    if (k < .84) { const fly = n.stage === 2 && r() < .3, p = this.spot(s, a, n, fly ? 6 : RANGE[n.stage]); if (p) return this.go(s, a, ...p, rest, { fly }); }
+    if (k < .84) { const fly = CREATURES[a.kind].flies && n.stage === 2 && r() < .3, p = this.spot(s, a, n, fly ? 6 : RANGE[n.stage]); if (p) return this.go(s, a, ...p, rest, { fly }); }
     if (k < .92) return this.home(s, a, n, rest);
     rest();
   }
@@ -67,7 +67,7 @@ export class Life {
     this.set(b, 'wait', 14, { pal: a.id }); this.look(b, a);
     this.go(s, a, ...p, () => {
       if (b.pal !== a.id || b.act !== 'wait') return this.set(a, 'rest', 3);
-      this.look(a, b); this.look(b, a); const spar = RIVAL[a.kind] === b.kind && this.r() < .7;
+      this.look(a, b); this.look(b, a); const spar = CREATURES[a.kind].rivals.includes(b.kind) && this.r() < .7;
       this.set(a, spar ? 'spar' : 'nuzzle', 3.2, { pal: b.id }); this.set(b, spar ? 'spar' : 'nuzzle', 3.2, { pal: a.id, late: .8 }); if (spar) { this.tell('breath', a); this.tell('breath', b, { wait: .9 }); } else this.tell('heart', a);
     });
     a.pal = b.id;
@@ -94,7 +94,7 @@ export class Life {
   }
   // Calls the best dragon for a snack: one that loves it if it can, else whoever is nearest. Returns it, or null.
   call(s, k) {
-    const near = s.nests.filter(n => n.kind && this.of(n) && !this.of(n).sad && !this.of(n).snack).map(n => this.of(n)).sort((a, b) => (a.kind !== k.kind) - (b.kind !== k.kind) || Math.hypot(a.x - k.x, a.y - k.y) - Math.hypot(b.x - k.x, b.y - k.y));
+    const near = s.nests.filter(n => n.kind && this.of(n) && !this.of(n).sad && !this.of(n).snack).map(n => this.of(n)).sort((a, b) => (CREATURES[a.kind].snack !== k.kind) - (CREATURES[b.kind].snack !== k.kind) || Math.hypot(a.x - k.x, a.y - k.y) - Math.hypot(b.x - k.x, b.y - k.y));
     const a = near[0]; if (!a) return null; a.snack = k.id; a.pal = null; a.x = Math.round(a.x * 100) / 100;
     this.go(s, a, k.x, k.y, () => { a.snack = null; this.set(a, 'eat', 1.8); this.tell('eat', a, { id: k.id }); }, { fast: 1.9 }); return a;
   }
@@ -115,7 +115,7 @@ export class Life {
       }
       const b = a.act === 'cheer' || a.act === 'nuzzle' ? a.t - (a.late || 0) : -1; if (a.act !== 'nuzzle') a.late = 0;
       a.hop = b < 0 ? 0 : a.act === 'cheer' ? (b / .8) % 1 : b < .7 ? b / .7 : 0;
-      a.pose = a.act === 'nap' ? 'sleep' : a.act === 'go' && a.leg ? a.fly ? 'fly' : a.kind === 'water' && DEEP.has(G.landAt(s, Math.round(a.x), Math.round(a.y))) ? 'swim' : 'walk' : 'sit';
+      a.pose = a.act === 'nap' ? 'sleep' : a.act === 'go' && a.leg ? a.fly ? 'fly' : CREATURES[a.kind].walks === 'water' && DEEP.has(G.landAt(s, Math.round(a.x), Math.round(a.y))) ? 'swim' : 'walk' : 'sit';
       a.mouth = a.act === 'eat' ? Math.max(0, Math.sin(a.t * 14)) : a.act === 'trick' || a.act === 'spar' ? (a.t > .25 && a.t < 1.2 ? 1 : 0) : 0;
       a.shut = a.act === 'petted' || a.act === 'nuzzle' && a.t > .8; a.flap = a.act === 'stretch';
     }

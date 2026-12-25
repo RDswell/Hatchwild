@@ -23,19 +23,53 @@ export const LAND_HOW = {
   snowpeak: 'high and cold', crag: 'high and mild', volcano: 'high and hot',
 };
 
+// egg: which egg it comes from. land: what it lives on. snack: its favourite. walks: 'water' or 'fire' if it can cross that.
+// effect and does: what it does once grown. Wishes, friends and rivals are explained further down.
 export const CREATURES = {
-  fire: { name: 'Fire dragon', land: 'volcano', effect: 'warm', does: 'warms land within 3 tiles by one step', did: 'warmed',
-    clue: 'It sleeps where mountains burn.', names: ['Ember', 'Cinder', 'Sizzle', 'Brand', 'Saffron', 'Tinder'] },
-  frost: { name: 'Frost dragon', land: 'snowpeak', effect: 'cool', does: 'cools land within 3 tiles by one step', did: 'cooled',
-    clue: 'It waits on the coldest heights.', names: ['Rime', 'Flurry', 'Icicle', 'Tundra', 'Pearl', 'Sleet'] },
-  water: { name: 'Water dragon', land: 'lake', effect: 'calm', does: 'pulls hot and cold land within 3 tiles back towards mild', did: 'calmed',
-    clue: 'Something ripples in still, deep water.', names: ['Ripple', 'Brook', 'Pebble', 'Marlin', 'Lagoon', 'Drizzle'] },
-  forest: { name: 'Forest dragon', land: 'jungle', effect: 'damp', does: 'turns dry land within 3 tiles damp', did: 'watered',
-    clue: 'Listen where it is hot, damp and green.', names: ['Fern', 'Moss', 'Bramble', 'Clover', 'Juniper', 'Thicket'] },
+  fire: { name: 'Fire dragon', egg: 'dragon', land: 'volcano', snack: 'fire', walks: 'fire', flies: true, effect: 'warm', does: 'warms land within 3 tiles by one step',
+    friends: ['griffin', 'phoenix'], rivals: ['frost'], clue: 'It sleeps where mountains burn.', names: ['Ember', 'Cinder', 'Sizzle', 'Brand', 'Saffron', 'Tinder'] },
+  frost: { name: 'Frost dragon', egg: 'dragon', land: 'snowpeak', snack: 'frost', flies: true, effect: 'cool', does: 'cools land within 3 tiles by one step',
+    friends: ['thunderbird'], rivals: ['fire'], clue: 'It waits on the coldest heights.', names: ['Rime', 'Flurry', 'Icicle', 'Tundra', 'Pearl', 'Sleet'] },
+  water: { name: 'Water dragon', egg: 'dragon', land: 'lake', snack: 'water', walks: 'water', flies: true, effect: 'calm', does: 'pulls hot and cold land within 3 tiles back towards mild',
+    friends: ['kelpie'], rivals: ['thunderbird'], clue: 'Something ripples in still, deep water.', names: ['Ripple', 'Brook', 'Pebble', 'Marlin', 'Lagoon', 'Drizzle'] },
+  forest: { name: 'Forest dragon', egg: 'dragon', land: 'jungle', snack: 'forest', flies: true, effect: 'damp', does: 'turns dry land within 3 tiles damp',
+    friends: ['unicorn'], rivals: [], clue: 'Listen where it is hot, damp and green.', names: ['Fern', 'Moss', 'Bramble', 'Clover', 'Juniper', 'Thicket'] },
+  phoenix: { name: 'Phoenix', egg: 'feather', land: 'dune', snack: 'dune', walks: 'fire', flies: true, effect: 'dry', does: 'dries low land within 3 tiles by one step', wishes: ['quiet', 'heights'],
+    friends: ['qilin', 'fire'], rivals: ['kelpie'], clue: 'It rises where the sand is hot.', names: ['Solara', 'Flicker', 'Marigold', 'Blaze', 'Amber', 'Kindle'] },
+  griffin: { name: 'Griffin', egg: 'feather', land: 'crag', snack: 'crag', flies: true, effect: 'guard', does: 'guards land within 3 tiles, so no other creature can change it', wishes: ['flowers', 'quiet'],
+    friends: ['fire'], rivals: ['pegasus'], clue: 'It keeps watch from bare rock.', names: ['Talon', 'Aurel', 'Barley', 'Sentry', 'Tawny', 'Regal'] },
+  thunderbird: { name: 'Thunderbird', egg: 'feather', land: 'snowpeak', snack: 'frost', flies: true, effect: 'rain', does: 'rains on low land within 3 tiles, one step wetter', wishes: ['edge', 'water'],
+    friends: ['frost', 'pegasus'], rivals: ['water'], clue: 'Thunder rolls between the snow peaks.', names: ['Tempest', 'Rumble', 'Volt', 'Nimbus', 'Squall', 'Zephyr'] },
+  caladrius: { name: 'Caladrius', egg: 'feather', land: 'meadow', snack: 'meadow', flies: true, effect: 'soothe', does: 'soothes neighbours within 3 tiles, so each needs 2 fewer tiles', wishes: ['company', 'water'],
+    friends: ['unicorn'], rivals: [], clue: 'A white feather lies among the flowers.', names: ['Snowdrop', 'Halo', 'Linen', 'Dove', 'Lily', 'Balm'] },
+  unicorn: { name: 'Unicorn', egg: 'hoof', land: 'meadow', snack: 'meadow', effect: 'bless', does: 'blesses neighbours within 3 tiles, who each make 3 more Wonder a minute', wishes: ['woods', 'peace'],
+    friends: ['forest', 'caladrius'], rivals: ['kelpie'], clue: 'Hoofprints in the grass, and no other trace.', names: ['Sorrel', 'Lustre', 'Primrose', 'Gleam', 'Willow', 'Opal'] },
+  kelpie: { name: 'Kelpie', egg: 'hoof', land: 'lake', snack: 'water', walks: 'water', effect: 'damp', does: 'turns dry land within 3 tiles damp', wishes: ['flowers', 'company'],
+    friends: ['water'], rivals: ['unicorn', 'phoenix'], clue: 'A wet mane sinks below the lake.', names: ['Eddy', 'Murk', 'Reed', 'Fathom', 'Tarn', 'Selkie'] },
+  pegasus: { name: 'Pegasus', egg: 'hoof', land: 'crag', snack: 'crag', flies: true, effect: 'swift', does: 'cheers on neighbours within 3 tiles, who grow twice as fast', wishes: ['dry', 'edge'],
+    friends: ['thunderbird'], rivals: ['griffin'], clue: 'It gallops off the bare cliffs, into the sky.', names: ['Gale', 'Skylark', 'Breeze', 'Comet', 'Cirrus', 'Swift'] },
+  qilin: { name: 'Qilin', egg: 'hoof', land: 'jungle', snack: 'forest', effect: 'herald', does: 'brings luck to eggs within 3 tiles, which hatch twice as fast', wishes: ['peace', 'flowers'],
+    friends: ['phoenix'], rivals: [], clue: 'It steps so lightly that the hot, damp grass never bends.', names: ['Jade', 'Lotus', 'Lantern', 'Peony', 'Bamboo', 'Harmony'] },
 };
-// Snacks grow on each dragon's own land. Anyone will eat one, but its own dragon likes it best.
-export const SNACKS = { fire: 'ember pepper', frost: 'frostberry', water: 'silver fish', forest: 'star fruit' };
 export const KINDS = Object.keys(CREATURES);
-// What a dragon egg becomes on each kind of land
-export const DRAGON_EGG = Object.fromEntries(KINDS.map(k => [CREATURES[k].land, k]));
+export const DRAGONS = KINDS.filter(k => CREATURES[k].egg === 'dragon');
+// find: how many different creatures you must have met before this egg can be bought. cost: multiplies the price.
+export const EGGS = {
+  dragon: { name: 'Dragon egg', find: 0, cost: 20 },
+  feather: { name: 'Feathered egg', find: 3, cost: 25 },
+  hoof: { name: 'Hoofed egg', find: 5, cost: 30 },
+};
+export const EGG_TYPES = Object.keys(EGGS);
+for (const t of EGG_TYPES) EGGS[t].hatch = Object.fromEntries(KINDS.filter(k => CREATURES[k].egg === t).map(k => [CREATURES[k].land, k]));
+
+// Each feathered or hoofed creature hatches with one of its kind's two wishes, and wants it from the time it is young.
+export const WISHES = {
+  quiet: 'a quiet corner, with no other nest within 3 tiles', company: 'company, with another creature within 3 tiles',
+  edge: 'a nest at the very edge of the island', heights: 'a view, with 2 mountains within 3 tiles',
+  water: 'a drink, with 2 lake, ice or hot spring tiles within 3', woods: 'shade, from 3 jungle or snowy wood tiles within 3',
+  flowers: 'room to roam, with 3 meadow tiles within 3', dry: 'dry feet, with no water within 2 tiles', peace: 'peace, with enough land for everyone within 4 tiles',
+};
+// Snacks grow on land. Anyone will eat one, but those who love it get twice as much from it.
+export const SNACKS = { fire: 'ember pepper', frost: 'frostberry', water: 'silver fish', forest: 'star fruit', dune: 'sun fig', crag: 'golden nut', meadow: 'honey clover' };
+export const SNACK_LAND = { volcano: 'fire', snowpeak: 'frost', lake: 'water', jungle: 'forest', dune: 'dune', crag: 'crag', meadow: 'meadow' };
 export const STAGES = ['Hatchling', 'Young', 'Grown'];

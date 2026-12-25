@@ -2,7 +2,8 @@
 import assert from 'node:assert/strict';
 import * as G from '../src/sim.js';
 import { Life, doing } from '../src/life.js';
-import { LAND, CREATURES, KINDS, DRAGON_EGG } from '../src/creatures.js';
+import { LAND, CREATURES, KINDS as ALL, DRAGONS as KINDS, EGGS, EGG_TYPES } from '../src/creatures.js';
+const DRAGON_EGG = EGGS.dragon.hatch;
 
 const where = land => { for (let w = 0; w < 4; w++) { const t = LAND[w].indexOf(land); if (t >= 0) return { w, t: t - 1 }; } };
 // Nudge a tile until it feels like the wanted land, allowing for what creatures nearby do to it
@@ -41,7 +42,7 @@ const tend = (s, plan) => {
 function tidy(order, places, seed, limit = 3 * 3600) {
   const s = G.newGame(seed), plan = [], log = [];
   while (!s.won && s.time < limit) {
-    if (plan.length < 4) { if (!s.eggs) G.buyEgg(s); if (s.eggs) { const i = plan.length, [x, y] = places[i]; plan.push({ x, y, land: CREATURES[order[i]].land }); G.place(s, x, y); log.push(s.time); } }
+    if (plan.length < 4) { if (!G.held(s)) G.buyEgg(s); if (G.held(s)) { const i = plan.length, [x, y] = places[i]; plan.push({ x, y, land: CREATURES[order[i]].land }); G.place(s, x, y); log.push(s.time); } }
     tend(s, plan); G.tick(s, 5);
   }
   return { s, log };
@@ -64,7 +65,7 @@ function tidy(order, places, seed, limit = 3 * 3600) {
 {
   let upset = 0;
   for (const o of orders) {
-    const s = G.newGame(1); s.eggs = 4; tend(s, spots.map(([x, y], i) => ({ x, y, land: CREATURES[o[i]].land })));
+    const s = G.newGame(1); s.eggs.dragon = 4; tend(s, spots.map(([x, y], i) => ({ x, y, land: CREATURES[o[i]].land })));
     spots.forEach(([x, y]) => G.place(s, x, y)); if (G.away(s, 7200).events.some(e => e.type === 'sulk')) upset++;
   }
   console.log(`    ${upset} of ${orders.length} set-and-forget islands end up with someone sulking`); assert.ok(upset > 8);
@@ -75,13 +76,13 @@ for (let seed = 1; seed <= 150; seed++) {
   let s = G.newGame(seed); const r = G.rng(seed * 7), n = k => Math.floor(r() * k);
   for (let i = 0; i < 1500; i++) {
     const x = n(s.size), y = n(s.size);
-    switch (n(8)) { case 0: case 1: case 2: G.brush(s, G.TOOLS[n(6)], x, y); break; case 3: G.place(s, x, y); break; case 4: G.buyEgg(s); break; case 5: if (r() < .1) G.buyLand(s); break; case 6: if (s.nests.length) G.move(s, s.nests[n(s.nests.length)], x, y); break; default: G.tick(s, n(30)); }
+    switch (n(8)) { case 0: case 1: case 2: G.brush(s, G.TOOLS[n(6)], x, y); break; case 3: G.place(s, x, y, EGG_TYPES[n(3)]); break; case 4: if (r() < .02) s.wonder += 200; G.buyEgg(s, EGG_TYPES[n(3)]); break; case 5: if (r() < .1) G.buyLand(s); break; case 6: if (s.nests.length) G.move(s, s.nests[n(s.nests.length)], x, y); break; default: G.tick(s, n(30)); }
     if (i % 300 === 0) { const t = G.load(G.save(s)); assert.deepEqual(t, JSON.parse(JSON.stringify(s))); s = t; }
-    assert.ok(s.wonder >= 0 && s.eggs >= 0 && s.size <= G.MAX);
+    assert.ok(s.wonder >= 0 && G.held(s) >= 0 && s.size <= G.MAX);
   }
   for (const a of s.nests) for (const b of s.nests) assert.ok(a === b || Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y)) >= 2);
   // From any mess there is still a way on: an egg in hand, one in a nest, income, or a gift on its way
-  G.away(s, 900 + G.FREE_EGG * 2); assert.ok(s.eggs || s.wonder >= G.eggCost(s) || G.earning(s) || s.nests.some(k => !k.kind), 'stuck, seed ' + seed);
+  G.away(s, 900 + G.FREE_EGG * 2); assert.ok(G.held(s) || s.wonder >= G.eggCost(s) || G.earning(s) || s.nests.some(k => !k.kind), 'stuck, seed ' + seed);
 }
 console.log('ok  150 careless players never get stuck; saves load');
 
@@ -97,8 +98,8 @@ console.log('ok  time away, broken saves');
 
 // 6. Saves from 0.1 still load, and trust and snacks behave
 {
-  const s = G.newGame(4); s.nests.push({ id: 1, x: 2, y: 1, p: 0, kind: 'fire', stage: 2, name: 'Ember' }); const old = JSON.parse(G.save(s)); for (const k of ['snacks', 'snackT', 'snackN', 'petted', 'ate']) delete old[k];
-  const t = G.load(JSON.stringify(old)); assert.ok(t); for (const [x, y] of [[1, 1], [2, 1], [3, 1], [1, 2], [2, 2], [3, 2], [1, 0], [2, 0], [3, 0]]) shapeTo(t, x, y, 'volcano');
+  const s = G.newGame(4); s.nests.push({ id: 1, x: 2, y: 1, p: 0, kind: 'fire', stage: 2, name: 'Ember' }); const old = JSON.parse(G.save(s)); for (const k of ['snacks', 'snackT', 'snackN', 'petted', 'ate', 'family']) delete old[k]; old.eggs = 2;
+  const t = G.load(JSON.stringify(old)); assert.ok(t); assert.equal(t.eggs.dragon, 2); for (const [x, y] of [[1, 1], [2, 1], [3, 1], [1, 2], [2, 2], [3, 2], [1, 0], [2, 0], [3, 0]]) shapeTo(t, x, y, 'volcano');
   const n = t.nests[0]; assert.equal(G.earning(t), 15); assert.equal(G.pet(t, n), 1); assert.equal(G.pet(t, n), 0); G.away(t, 65); assert.equal(G.pet(t, n), 1); G.away(t, 65); assert.equal(G.pet(t, n), 2); assert.equal(G.earning(t), 16);
   G.away(t, 3600); assert.equal(t.snacks.length, G.SNACK_MAX); t.snacks[0].kind = 'fire'; const w = t.wonder, k = t.snacks[0], r = G.eat(t, n, k.id); assert.ok(r.fav && t.wonder === w + 6 && t.snacks.length === 2); assert.equal(G.eat(t, n, k.id), null);
 }

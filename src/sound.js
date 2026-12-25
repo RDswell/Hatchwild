@@ -19,7 +19,8 @@ export class Sound {
   play(name, arg, gap = .05) { const now = this.ctx.currentTime; if (!this.on || now - (this.last[name] ?? -9) < gap) return; this.last[name] = now; SOUNDS[name]?.(this, .95 + Math.random() * .1, arg); }
 }
 const run = (s, notes, step, d, v, type = 'triangle') => notes.forEach((f, i) => s.tone(f, d, v, { type, at: i * step }));
-const VOICE = { fire: [330, 520], frost: [740, 990], water: [440, 300], forest: [250, 390] };
+const VOICE = { fire: [330, 520], frost: [740, 990], water: [440, 300], forest: [250, 390], phoenix: [880, 1320], griffin: [620, 340], thunderbird: [500, 760], caladrius: [1050, 1400], unicorn: [560, 700], kelpie: [380, 230], pegasus: [600, 820], qilin: [470, 630] };
+const LIKE = { phoenix: 'fire', griffin: 'forest', caladrius: 'frost', unicorn: 'frost', kelpie: 'water', pegasus: 'forest', qilin: 'forest' };
 const SOUNDS = {
   tap: (s, r) => s.tone(520 * r, .06, .12, { type: 'triangle' }),
   no: s => { s.tone(200, .12, .16, { type: 'triangle', to: 150 }); },
@@ -44,6 +45,6 @@ const SOUNDS = {
   splash: (s, r) => s.noise(.16, 1500 * r, .07, { attack: .03, to: 600 }),
   snack: s => run(s, [880, 1175], .08, .16, .1, 'sine'),
   love: s => run(s, [587, 740, 880, 1175], .09, .4, .13),
-  breath: (s, r, k) => { if (k === 'fire') s.noise(1, 500, .34, { attack: .25, to: 1100, q: .6 }); if (k === 'frost') { s.noise(1, 3800, .12, { attack: .25, to: 6000 }); run(s, [1760, 2093, 2637], .13, .4, .04, 'sine'); } if (k === 'water') for (let i = 0; i < 7; i++) s.tone((420 + i * 60) * r, .09, .11, { at: .2 + i * .1, to: 1000 + i * 60 }); if (k === 'forest') { s.noise(.9, 1900, .12, { attack: .3, to: 900 }); run(s, [784, 988], .2, .4, .06, 'sine'); } },
+  breath: (s, r, k) => { k = LIKE[k] || k; if (k === 'thunderbird') { s.noise(.12, 3000, .4, { at: .25 }); s.noise(1.1, 130, .7, { at: .3, to: 60, q: .5 }); } if (k === 'fire') s.noise(1, 500, .34, { attack: .25, to: 1100, q: .6 }); if (k === 'frost') { s.noise(1, 3800, .12, { attack: .25, to: 6000 }); run(s, [1760, 2093, 2637], .13, .4, .04, 'sine'); } if (k === 'water') for (let i = 0; i < 7; i++) s.tone((420 + i * 60) * r, .09, .11, { at: .2 + i * .1, to: 1000 + i * 60 }); if (k === 'forest') { s.noise(.9, 1900, .12, { attack: .3, to: 900 }); run(s, [784, 988], .2, .4, .06, 'sine'); } },
   won: s => { run(s, [392, 523, 659, 784, 1047, 1319], .13, .9, .16); s.tone(196, 1.6, .2, { attack: .1 }); },
 };

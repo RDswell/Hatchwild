@@ -3,6 +3,12 @@ import * as A from './art.js';
 import * as G from './sim.js';
 import { CREATURES } from './creatures.js';
 const { HW, HH } = A, TAU = Math.PI * 2;
+// What comes out when each creature shows off: colours, how it rises or falls, and whether it is bubbles
+const SHOW = {
+  fire: [['#ffe07a', '#ff9a3a', '#ff5a2a'], -50], frost: [['#fff', '#cfeaff', '#8fd8f7'], 26], water: [['#dffcff', '#8fe9f0', '#fff'], -34, 1], forest: [['#ffb0d0', '#d7f07a', '#fff'], 20],
+  phoenix: [['#fff0a0', '#ffb63d', '#ff5f3f'], -70], griffin: [['#fff3dc', '#e9b765', '#fff'], 34], thunderbird: [['#fff7a8', '#ffdf4a', '#a9a6ff'], 0], caladrius: [['#fff', '#fff2c0', '#ffd76a'], -26],
+  unicorn: [['#ff9fd0', '#ffe08a', '#a7d8ff'], -10], kelpie: [['#c9fbe6', '#7fe0b0', '#fff'], -34, 1], pegasus: [['#fff', '#cfe3fa', '#ffe08a'], -14], qilin: [['#ffd98a', '#ff9f6a', '#9ff0c8'], 16],
+};
 export const iso = (x, y) => [(x - y) * HW, (x + y) * HH];
 
 export class View {
@@ -42,10 +48,11 @@ export class View {
     const a = e.a, [x, y0] = iso(a.x, a.y), y = y0 - a.z, tall = [44, 62, 92][a.stage], R = k => (Math.random() - .5) * k;
     if (e.type === 'heart') for (let i = 0; i < 3; i++) this.bit({ x: x + R(26), y: y - tall * .8, vy: -22 - Math.random() * 12, vx: R(16), color: '#ff7fa0', heart: 1, r: 4 + Math.random() * 2, life: 1.5, age: -i * .16 });
     if (e.type === 'zzz') this.bit({ x: x + a.face * 14, y: y - tall * .36, vy: -13, vx: 5, color: '#fff', text: 'z', life: 2.2, a: .9 });
-    if (e.type === 'breath') { const [mx, my] = A.mouth(a.stage, 'sit'), C = { fire: ['#ffe07a', '#ff9a3a', '#ff5a2a'], frost: ['#fff', '#cfeaff', '#8fd8f7'], water: ['#dffcff', '#8fe9f0', '#fff'], forest: ['#ffb0d0', '#d7f07a', '#fff'] }[a.kind]; for (let i = 0; i < 26; i++) { const v = 48 + Math.random() * 40; this.bit({ x: x + mx * a.face, y: y + my + 4, vx: a.face * v, vy: R(30) + 6, g: { fire: -50, frost: 26, water: -34, forest: 20 }[a.kind], color: C[i % 3], life: .7 + Math.random() * .6, r: 2 + Math.random() * 3, ring: a.kind === 'water', age: -(e.wait || 0) - .25 - i * .035 }); } }
-    if (e.type === 'eat') for (let i = 0; i < 12; i++) this.bit({ x: x + a.face * 12, y: y - 12, vx: R(60), vy: -30 - Math.random() * 20, g: 130, color: { fire: '#ff6a4a', frost: '#a9c4ff', water: '#dff1f8', forest: '#ffd84d' }[e.kind] || '#fff', r: 1.8, life: .6, age: -i * .1 });
-    if (e.type === 'flap') for (let i = 0; i < 7; i++) this.bit({ x: x + R(30), y: y0 - a.z + R(6), vx: R(60), vy: -6, color: '#fff', a: .4, r: 3, grow: 1, life: .6 });
-    if (e.type === 'step' && a.kind === 'water' && ['lake', 'hotspring'].includes(G.landAt(s, Math.round(a.x), Math.round(a.y)))) for (let i = 0; i < 4; i++) this.bit({ x: x + R(34), y: y + R(8), vy: -20, g: 70, color: '#e4fbff', r: 1.7, life: .5 });
+    if (e.type === 'breath') { const [mx, my] = A.mouth(a.kind, a.stage, 'sit'), [C, pull, ring] = SHOW[a.kind]; for (let i = 0; i < 26; i++) { const v = 48 + Math.random() * 40; this.bit({ x: x + mx * a.face, y: y + my + 4, vx: a.face * v, vy: R(30) + 6, g: pull, color: C[i % 3], life: .7 + Math.random() * .6, r: 2 + Math.random() * 3, ring, age: -(e.wait || 0) - .25 - i * .035 }); } }
+    if (e.type === 'eat') for (let i = 0; i < 12; i++) this.bit({ x: x + a.face * 12, y: y - 12, vx: R(60), vy: -30 - Math.random() * 20, g: 130, color: { fire: '#ff6a4a', frost: '#a9c4ff', water: '#dff1f8', forest: '#ffd84d', dune: '#ffb05a', crag: '#f2c14a', meadow: '#9fe070' }[e.kind] || '#fff', r: 1.8, life: .6, age: -i * .1 });
+    if (e.type === 'flap' && !CREATURES[a.kind].flies) for (let i = 0; i < 16; i++) this.bit({ x: x + R(40), y: y - 6 + R(16), vx: R(30), vy: -12, g: 20, color: SHOW[a.kind][0][i % 3], r: 2, life: 1.1, age: -i * .05 });
+    else if (e.type === 'flap') for (let i = 0; i < 7; i++) this.bit({ x: x + R(30), y: y0 - a.z + R(6), vx: R(60), vy: -6, color: '#fff', a: .4, r: 3, grow: 1, life: .6 });
+    if (e.type === 'step' && CREATURES[a.kind].walks === 'water' && ['lake', 'hotspring'].includes(G.landAt(s, Math.round(a.x), Math.round(a.y)))) for (let i = 0; i < 4; i++) this.bit({ x: x + R(34), y: y + R(8), vy: -20, g: 70, color: '#e4fbff', r: 1.7, life: .5 });
   }
   float(x, y, text, color = '#ffe07a') { this.bit({ x, y, vy: -20, text, color, life: 1.6, big: 1 }); }
 
@@ -88,7 +95,7 @@ export class View {
       if (ui.place && near(ui.place, x, y, 1)) this.ring(px, py, up, ui.place.ok ? '#fffc' : '#ff6f7dcc', ui.place.ok ? '#ffffff22' : '#ff6f7d33');
       if (ui.tile && ui.tile.x === x && ui.tile.y === y || ui.hover && ui.hover.x === x && ui.hover.y === y) this.ring(px, py, up, '#fff', '#ffffff2e');
       if (n && n !== hide) { g.save(); g.translate(px, py - up); this.nest(s, n, t, ui.life); g.restore(); }
-      if (ghost) { g.save(); g.translate(px, py - up); g.globalAlpha = ui.place.ok ? 1 : .5; A.nest(g); if (hide?.kind) A.creature(g, hide.kind, hide.stage, { t, seed: hide.id }); else A.egg(g, { t, seed: 3, asleep: !ui.place.kind, glow: A.glow(ui.place.kind) }); A.nestFront(g); g.restore(); }
+      if (ghost) { g.save(); g.translate(px, py - up); g.globalAlpha = ui.place.ok ? 1 : .5; A.nest(g); if (hide?.kind) A.creature(g, hide.kind, hide.stage, { t, seed: hide.id }); else A.egg(g, { t, seed: 3, type: ui.place.egg, asleep: !ui.place.kind, glow: A.glow(ui.place.kind) }); A.nestFront(g); g.restore(); }
       if (y === Math.max(0, k - s.size + 1)) { // the last tile of this row: now whoever stands on the row
         for (const o of s.snacks) if (o.x + o.y === k) { const [a, b] = iso(o.x, o.y); g.save(); g.translate(a, b + 4 - A.lift(G.landAt(s, o.x, o.y))); A.snack(g, o.kind, this.calm ? 0 : t + o.id); g.restore(); }
         for (const m of low) if (Math.ceil(m.a.x + m.a.y - .02) === k) this.dragon(s, m.n, m.a, t, ui.life);
@@ -108,10 +115,10 @@ export class View {
   }
   nest(s, n, t) {
     const g = this.g; A.nest(g); if (n.kind) return A.nestFront(g);
-    const k = G.preview(s, n.x, n.y).kind; A.egg(g, { t: this.calm ? 0 : t, seed: n.id * 11, p: n.p / n.need, asleep: !k, glow: A.glow(k) }); A.nestFront(g); this.bar(-46, n.p / n.need, k ? '#ffe07a' : '#b3aac6');
+    const k = G.preview(s, n.x, n.y, n.egg).kind; A.egg(g, { type: n.egg, t: this.calm ? 0 : t, seed: n.id * 11, p: n.p / n.need, asleep: !k, glow: A.glow(k) }); A.nestFront(g); this.bar(-46, n.p / n.need, k ? '#ffe07a' : '#b3aac6');
   }
   dragon(s, n, a, t, life) {
-    const g = this.g, [x, y] = iso(a.x, a.y), ok = !a.sad, tall = [46, 64, 94][n.stage] * (a.pose === 'sleep' ? .62 : a.pose === 'swim' ? .8 : 1), floor = life.ground(s, Math.round(a.x), Math.round(a.y)), wet = a.kind === 'water' && ['lake', 'hotspring'].includes(G.landAt(s, Math.round(a.x), Math.round(a.y)));
+    const g = this.g, [x, y] = iso(a.x, a.y), ok = !a.sad, tall = [46, 64, 94][n.stage] * (a.pose === 'sleep' ? .62 : a.pose === 'swim' ? .8 : 1), floor = life.ground(s, Math.round(a.x), Math.round(a.y)), wet = CREATURES[a.kind].walks === 'water' && ['lake', 'hotspring'].includes(G.landAt(s, Math.round(a.x), Math.round(a.y)));
     const home = !a.leg && a.x === n.x && a.y === n.y, pose = wet && !home && a.pose === 'sit' ? 'swim' : a.pose;
     if (pose !== 'swim') { g.save(); g.translate(x, y - (a.leg ? Math.min(floor, a.z) : a.z)); A.shadow(g, n.stage, Math.max(0, a.z - floor)); g.restore(); }
     g.save(); g.translate(x, y - a.z + (pose === 'swim' ? 7 : 0));

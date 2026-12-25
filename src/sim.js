@@ -1,5 +1,5 @@
 // The rules of Hatchwild. This file never touches the page, so it also runs in Node.
-import { LAND, CREATURES, KINDS, DRAGON_EGG, SNACKS } from './creatures.js';
+import { LAND, CREATURES, KINDS, DRAGONS, EGGS, EGG_TYPES, SNACKS, SNACK_LAND } from './creatures.js';
 
 export const MAX = 12, START = 7, REACH = 2, SWAY = 3; // home is within 2 tiles of the nest; a grown creature sways land within 3
 export const HOME = [4, 6, 8];              // tiles of its own land a hatchling, young and grown creature needs
@@ -10,6 +10,7 @@ export const LAND_COST = [40, 80, 140, 220, 320];
 export const FIND_BONUS = 15, FREE_EGG = 180, AWAY_MAX = 8 * 3600;
 export const HEARTS = [3, 8, 15, 24, 35];    // trust needed for each heart; a heart adds 1 Wonder a minute
 export const PET_WAIT = 60, SNACK_EVERY = 50, SNACK_MAX = 3;
+export const FRIEND_PAY = 2, BLESS_PAY = 3, RIVAL_NEED = 2, SOOTHE = 2; // friends within 4 tiles pay; rivals within 3 crowd each other
 export const TOOLS = ['raise', 'lower', 'wet', 'dry', 'warm', 'cool'];
 
 const at = (x, y) => y * MAX + x;
@@ -17,7 +18,7 @@ export const inside = (s, x, y) => x >= 0 && y >= 0 && x < s.size && y < s.size;
 export function rng(seed) { let a = seed >>> 0; return () => { a = a + 0x6d2b79f5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 
 export function newGame(seed = 1) {
-  const s = { v: 1, seed, size: START, high: [], wet: [], temp: [], nests: [], eggs: 1, wonder: 10, laid: 0, nextId: 1, found: {}, free: 0, time: 0, won: false, snacks: [], snackT: 0, snackN: 0, petted: 0, ate: 0 };
+  const s = { v: 1, seed, size: START, high: [], wet: [], temp: [], nests: [], eggs: { dragon: 1, feather: 0, hoof: 0 }, wonder: 10, laid: 0, nextId: 1, found: {}, free: 0, time: 0, won: false, family: false, snacks: [], snackT: 0, snackN: 0, petted: 0, ate: 0 };
   const r = rng(seed);
   for (let i = 0; i < MAX * MAX; i++) { s.high.push(0); s.wet.push(r() < .72 ? 1 : 0); s.temp.push(0); }
   // A little hill to warm and a pond to look at, so the first minute has something to touch
@@ -32,13 +33,15 @@ export const nestAt = (s, x, y) => s.nests.find(n => n.x === x && n.y === y);
 
 // What the land is really like: how the player shaped it, plus what grown creatures do to it
 export function feel(s, x, y) {
-  const i = at(x, y); let t = s.temp[i], w = s.wet[i], calm = 0; const by = [];
+  const i = at(x, y), by = []; let t = s.temp[i], w = s.wet[i], calm = 0, rain = 0, damp = false, guard = false;
   for (const n of s.nests) if (grown(n) && reaches(n, x, y)) {
-    const e = CREATURES[n.kind].effect; by.push(n);
-    if (e === 'warm') t++; else if (e === 'cool') t--; else if (e === 'calm') calm++; else if (e === 'damp' && w === 0) w = 1;
+    const e = CREATURES[n.kind].effect;
+    if (e === 'warm') t++; else if (e === 'cool') t--; else if (e === 'calm') calm++; else if (e === 'damp') damp = true; else if (e === 'rain') rain++; else if (e === 'dry') rain--; else if (e === 'guard') guard = true; else continue;
+    by.push(n);
   }
-  t = t > 0 ? Math.max(0, t - calm) : Math.min(0, t + calm);
-  return { t: Math.max(-1, Math.min(1, t)), w, high: s.high[i], by };
+  if (guard) return { t: s.temp[i], w: s.wet[i], high: s.high[i], by, guard }; // under a griffin's eye, land stays as shaped
+  t = t > 0 ? Math.max(0, t - calm) : Math.min(0, t + calm); w = Math.max(0, Math.min(2, w + rain)); if (damp && !w) w = 1;
+  return { t: Math.max(-1, Math.min(1, t)), w, high: s.high[i], by, guard };
 }
 export function landAt(s, x, y) { const f = feel(s, x, y); return LAND[f.high ? 3 : f.w][f.t + 1]; }
 export function shapedAt(s, x, y) { const i = at(x, y); return LAND[s.high[i] ? 3 : s.wet[i]][s.temp[i] + 1]; }
@@ -60,77 +63,100 @@ export const shape = s => ({ high: [...s.high], wet: [...s.wet], temp: [...s.tem
 export const reshape = (s, o) => { s.high = [...o.high]; s.wet = [...o.wet]; s.temp = [...o.temp]; };
 
 // What an egg on this tile would become: the most common land in the 3 by 3 around it
-export function preview(s, x, y) {
+export function preview(s, x, y, type = 'dragon') {
   const count = {}; for (let dy = -1; dy < 2; dy++) for (let dx = -1; dx < 2; dx++) if (inside(s, x + dx, y + dy)) { const l = landAt(s, x + dx, y + dy); count[l] = (count[l] || 0) + 1; }
   const own = landAt(s, x, y), most = Math.max(...Object.values(count));
   const land = count[own] === most ? own : Object.keys(count).find(l => count[l] === most);
-  return { land, count: most, kind: DRAGON_EGG[land] || null };
+  return { land, count: most, kind: EGGS[type].hatch[land] || null };
 }
 
+const apart = (a, b) => Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y));
+const helped = (s, n, effect) => s.nests.filter(m => m !== n && grown(m) && CREATURES[m.kind].effect === effect && apart(m, n) <= SWAY).length;
+function tiles(s, n, range, test) { let c = 0; for (let y = n.y - range; y <= n.y + range; y++) for (let x = n.x - range; x <= n.x + range; x++) if (inside(s, x, y) && test(landAt(s, x, y))) c++; return c; }
+// Has it enough of its own land? Rivals nearby mean it needs more, a caladrius means it needs less.
+export function room(s, n, stage = n.stage) {
+  const c = CREATURES[n.kind], rivals = s.nests.filter(m => m !== n && m.kind && c.rivals.includes(m.kind) && apart(m, n) <= SWAY), soothed = helped(s, n, 'soothe') > 0;
+  const have = tiles(s, n, REACH, l => l === c.land), need = Math.max(2, HOME[stage] + rivals.length * RIVAL_NEED - (soothed ? SOOTHE : 0)); return { want: c.land, have, need, rivals, soothed, land: have >= need };
+}
+const WET = ['lake', 'ice', 'hotspring'], TALL = ['crag', 'snowpeak', 'volcano'], WOOD = ['jungle', 'snowywood'];
+const GRANT = {
+  quiet: (s, n) => !s.nests.some(m => m !== n && apart(m, n) <= 3), company: (s, n) => s.nests.some(m => m !== n && m.kind && apart(m, n) <= 3),
+  edge: (s, n) => n.x === 0 || n.y === 0 || n.x === s.size - 1 || n.y === s.size - 1, heights: (s, n) => tiles(s, n, 3, l => TALL.includes(l)) >= 2,
+  water: (s, n) => tiles(s, n, 3, l => WET.includes(l)) >= 2, woods: (s, n) => tiles(s, n, 3, l => WOOD.includes(l)) >= 3,
+  flowers: (s, n) => tiles(s, n, 3, l => l === 'meadow') >= 3, dry: (s, n) => tiles(s, n, 2, l => WET.includes(l)) === 0,
+  peace: (s, n) => s.nests.every(m => m === n || !m.kind || apart(m, n) > 4 || room(s, m).land),
+};
+export const friends = (s, n) => s.nests.filter(m => m !== n && m.kind && CREATURES[n.kind].friends.includes(m.kind) && apart(m, n) <= 4);
+// Everything that decides whether a creature is content
 export function home(s, n, stage = n.stage) {
-  const want = CREATURES[n.kind].land; let have = 0;
-  for (let y = n.y - REACH; y <= n.y + REACH; y++) for (let x = n.x - REACH; x <= n.x + REACH; x++) if (inside(s, x, y) && landAt(s, x, y) === want) have++;
-  return { want, have, need: HOME[stage], ok: have >= HOME[stage] };
+  const h = room(s, n, stage); h.wish = n.wish || null; h.granted = !n.wish || GRANT[n.wish](s, n); h.waits = !!n.wish && stage < 1; h.ok = h.land && (h.granted || h.waits); return h;
 }
 
 export function canNest(s, x, y, self) { return inside(s, x, y) && !s.nests.some(n => n !== self && Math.abs(n.x - x) < 2 && Math.abs(n.y - y) < 2); }
-export function place(s, x, y) {
-  if (s.eggs < 1 || !canNest(s, x, y)) return null;
-  s.eggs--; const n = { id: s.nextId++, x, y, p: 0, need: HATCH[Math.min(s.laid, HATCH.length - 1)], kind: null, stage: 0, name: '' };
+export const held = s => EGG_TYPES.reduce((a, t) => a + s.eggs[t], 0);
+export const met = s => KINDS.filter(k => s.found[k]).length;
+export const unlocked = (s, type) => met(s) >= EGGS[type].find || s.eggs[type] > 0;
+export function place(s, x, y, type = 'dragon') {
+  if (!(s.eggs[type] > 0) || !canNest(s, x, y)) return null;
+  s.eggs[type]--; const n = { id: s.nextId++, x, y, p: 0, need: HATCH[Math.min(s.laid, HATCH.length - 1)], egg: type, kind: null, stage: 0, name: '' };
   s.laid++; s.nests.push(n); return n;
 }
 export function move(s, n, x, y) { if (!canNest(s, x, y, n)) return false; n.x = x; n.y = y; return true; }
 
-const owned = s => s.nests.length + s.eggs;
-export const eggCost = s => 20 * Math.max(1, owned(s));
-export function buyEgg(s) { const c = eggCost(s); if (s.wonder < c) return false; s.wonder -= c; s.eggs++; return true; }
+const owned = s => s.nests.length + held(s);
+export const eggCost = (s, type = 'dragon') => EGGS[type].cost * Math.max(1, Math.min(10, owned(s)));
+export function buyEgg(s, type = 'dragon') { const c = eggCost(s, type); if (s.wonder < c || !unlocked(s, type)) return false; s.wonder -= c; s.eggs[type]++; return true; }
 export const landCost = s => s.size < MAX ? LAND_COST[s.size - START] : null;
 export function buyLand(s) { const c = landCost(s); if (c == null || s.wonder < c) return false; s.wonder -= c; s.size++; return true; }
 
 export const hearts = n => HEARTS.filter(h => (n.trust || 0) >= h).length;
-const pay = n => EARN[n.stage] + hearts(n);
-export const earning = s => s.nests.reduce((a, n) => a + (n.kind && home(s, n).ok ? pay(n) : 0), 0);
+export const pay = (s, n) => EARN[n.stage] + hearts(n) + friends(s, n).length * FRIEND_PAY + (helped(s, n, 'bless') ? BLESS_PAY : 0);
+export const earning = s => s.nests.reduce((a, n) => a + (n.kind && home(s, n).ok ? pay(s, n) : 0), 0);
 
 // Stroking always feels nice, but only counts towards trust once a minute
 export function pet(s, n) { s.petted++; if (n.petT > 0) return 0; const h = hearts(n); n.petT = PET_WAIT; n.trust = (n.trust || 0) + 1; return hearts(n) > h ? 2 : 1; }
 // Returns what the snack did, or null if it has gone. A favourite is worth twice as much.
 export function eat(s, n, id) {
-  const i = s.snacks.findIndex(k => k.id === id); if (i < 0) return null; const [k] = s.snacks.splice(i, 1), fav = k.kind === n.kind, h = hearts(n); s.ate++;
+  const i = s.snacks.findIndex(k => k.id === id); if (i < 0) return null; const [k] = s.snacks.splice(i, 1), fav = k.kind === CREATURES[n.kind].snack, h = hearts(n); s.ate++;
   n.trust = (n.trust || 0) + (fav ? 2 : 1); const out = { fav, heart: hearts(n) > h, wonder: 0, grew: 0 };
   if (n.stage < 2) n.p += out.grew = fav ? 30 : 15; else s.wonder += out.wonder = fav ? 6 : 3;
   return out;
 }
 function growSnack(s) {
-  const r = rng(s.seed * 31 + ++s.snackN), spots = [];
-  for (let y = 0; y < s.size; y++) for (let x = 0; x < s.size; x++) { const k = DRAGON_EGG[landAt(s, x, y)]; if (k && !nestAt(s, x, y) && !s.snacks.some(o => o.x === x && o.y === y)) spots.push({ x, y, kind: k }); }
+  const r = rng(s.seed * 31 + ++s.snackN), spots = [], loved = new Set(s.nests.filter(n => n.kind).map(n => CREATURES[n.kind].snack));
+  for (let y = 0; y < s.size; y++) for (let x = 0; x < s.size; x++) { const k = SNACK_LAND[landAt(s, x, y)]; if (loved.has(k) && !nestAt(s, x, y) && !s.snacks.some(o => o.x === x && o.y === y)) spots.push({ x, y, kind: k }); }
   if (!spots.length) return null; const p = spots[Math.floor(r() * spots.length)]; const k = { id: s.snackN, ...p }; s.snacks.push(k); return k;
 }
-// The aim of 0.1: one of each dragon, all grown, all content at once
-export const complete = s => KINDS.every(k => s.nests.some(n => n.kind === k && n.stage === 2 && home(s, n).ok));
+// The two aims: one of each dragon, then one of everything, all grown and content at the same time
+export const settled = (s, kinds = KINDS) => kinds.filter(k => s.nests.some(n => n.kind === k && n.stage === 2 && home(s, n).ok));
+const complete = (s, kinds) => kinds.every(k => s.nests.some(n => n.kind === k && n.stage === 2)) && settled(s, kinds).length === kinds.length;
 
 // Move time on. Returns what happened, for the page to show.
 export function tick(s, dt) {
   const out = []; s.time += dt;
   for (const n of s.nests) {
     if (!n.kind) {
-      const k = preview(s, n.x, n.y).kind; n.asleep = !k; if (!k) continue;
-      if ((n.p += dt) < n.need) continue;
+      const k = preview(s, n.x, n.y, n.egg).kind; n.asleep = !k; if (!k) continue;
+      if ((n.p += dt * (helped(s, n, 'herald') ? 2 : 1)) < n.need) continue;
       const names = CREATURES[k].names; let i = 0; while (i < names.length && s.nests.some(m => m.name === names[i])) i++;
-      n.trust = 0; n.petT = 0; n.name = names[i] || names[n.id % names.length] + ' ' + n.id; n.kind = k; n.stage = 0; n.p = 0; delete n.need; delete n.asleep;
+      n.trust = 0; n.petT = 0; n.name = names[i] || names[n.id % names.length] + ' ' + n.id; n.kind = k; n.stage = 0; n.p = 0; delete n.need; delete n.asleep; delete n.egg;
+      const w = CREATURES[k].wishes; if (w) n.wish = w[Math.floor(rng(s.seed * 17 + n.id)() * w.length)];
       const first = !s.found[k]; s.found[k] = (s.found[k] || 0) + 1; if (first) s.wonder += FIND_BONUS;
       out.push({ type: 'hatch', n, first });
+      if (first) for (const t of EGG_TYPES) if (EGGS[t].find && met(s) === EGGS[t].find) out.push({ type: 'egg', t });
     } else {
       if (n.petT > 0) n.petT -= dt;
       const ok = home(s, n).ok;
       if (n.ok !== undefined && n.ok !== ok) out.push({ type: ok ? 'content' : 'sulk', n });
       n.ok = ok; if (!ok) continue;
-      s.wonder += pay(n) * dt / 60;
-      if (n.stage < 2 && (n.p += dt) >= GROW[n.stage]) { n.stage++; n.p = 0; out.push({ type: 'grow', n }); }
+      s.wonder += pay(s, n) * dt / 60;
+      if (n.stage < 2 && (n.p += dt * (helped(s, n, 'swift') ? 2 : 1)) >= GROW[n.stage]) { n.stage++; n.p = 0; out.push({ type: 'grow', n }); }
     }
   }
   if (s.snacks.length < SNACK_MAX && s.nests.some(n => n.kind) && (s.snackT += dt) >= SNACK_EVERY) { s.snackT = 0; const k = growSnack(s); if (k) out.push({ type: 'snack', k }); }
-  if (!s.eggs && s.wonder < eggCost(s) && !s.nests.some(n => !n.kind)) { if ((s.free += dt) >= FREE_EGG && earning(s) === 0) { s.free = 0; s.eggs++; out.push({ type: 'gift' }); } } else s.free = 0;
-  if (!s.won && complete(s)) { s.won = true; out.push({ type: 'won' }); }
+  if (!held(s) && s.wonder < eggCost(s) && !s.nests.some(n => !n.kind)) { if ((s.free += dt) >= FREE_EGG && earning(s) === 0) { s.free = 0; s.eggs.dragon++; out.push({ type: 'gift' }); } } else s.free = 0;
+  if (!s.won && complete(s, DRAGONS)) { s.won = true; out.push({ type: 'won' }); }
+  if (!s.family && complete(s, KINDS)) { s.family = true; out.push({ type: 'family' }); }
   return out;
 }
 // Time that passed while the game was closed, up to 8 hours
@@ -146,7 +172,9 @@ export function load(text) {
   const list = a => Array.isArray(a) && a.length === MAX * MAX && a.every(Number.isFinite);
   if (!s || s.v !== 1 || !list(s.high) || !list(s.wet) || !list(s.temp) || !Array.isArray(s.nests) || !(s.size >= START && s.size <= MAX) || !Number.isFinite(s.wonder)) return null;
   if (!s.nests.every(n => inside(s, n.x, n.y) && (n.kind === null || CREATURES[n.kind]))) return null;
-  // Saves from 0.1 have no snacks or trust
+  // Saves from before 0.3 count only dragon eggs, and those from 0.1 have no snacks or trust
+  if (Number.isFinite(s.eggs)) s.eggs = { dragon: s.eggs, feather: 0, hoof: 0 }; if (!s.eggs || !EGG_TYPES.every(t => s.eggs[t] >= 0)) return null; s.family = !!s.family;
+  for (const n of s.nests) { if (!n.kind && !EGGS[n.egg]) n.egg = 'dragon'; if (n.wish && !GRANT[n.wish]) delete n.wish; }
   s.snacks = Array.isArray(s.snacks) ? s.snacks.filter(k => k && SNACKS[k.kind] && inside(s, k.x, k.y)) : []; for (const k of ['snackT', 'snackN', 'petted', 'ate']) if (!Number.isFinite(s[k])) s[k] = 0;
   return s;
 }
