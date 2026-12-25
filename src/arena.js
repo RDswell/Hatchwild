@@ -15,8 +15,8 @@ const paths = {}, icon = k => paths[k] ||= [...ACT[k].icon.matchAll(/d="([^"]+)"
 
 export class Fight {
   // kit: { el, btn, portrait, sfx, svg }  end: called with the result and the match
-  constructor(kit, canvas, d, teams, keeper, level, seed, end) {
-    Object.assign(this, { kit, keeper, level, end, phase: 'orders', t: 0, steps: [], fast: false, tips: !kit.seen });
+  constructor(kit, canvas, d, teams, keeper, level, seed, end, friend = null) { // friend: { lock(turn, orders), check(match) } when another phone gives the rival's orders
+    Object.assign(this, { kit, keeper, level, end, friend, news: null, keen: 0, phase: 'orders', t: 0, steps: [], fast: false, tips: !kit.seen });
     this.m = B.newMatch(teams, seed); this.shown = B.copy(this.m); this.view = new View(canvas); this.view.resize(d); this.actors = new Map();
     for (const u of this.m.units) this.actors.set(u.id, { id: u.id, kind: u.kind, stage: 2, x: u.x, y: u.y, z: this.ground(u.x, u.y), face: u.side ? -1 : 1, act: 'rest', pose: 'sit', path: [], leg: null, hop: 0, shake: 0, fade: 1 });
     this.box = document.getElementById('arena'); this.box.hidden = false; document.body.classList.add('fighting'); this.fresh(); this.size(); this.panel(); kit.sfx('whistle');
@@ -42,12 +42,13 @@ export class Fight {
       if (this.tips && this.m.turn === 1 && !o.done) line = 'Your team is in front. Tap a bright tile to move, then choose what to do. Each nest you hold gives a point a turn. First to 10 wins.';
       const acts = ['pounce', 'breath', 'guard', ...(this.canDuet(u) ? ['duet'] : [])].map(k => { const b = btn('', () => this.choose(k)); b.innerHTML = svg(ACT[k].icon) + ACT[k].name; b.setAttribute('aria-pressed', o.act === k); return b; });
       kids.push(el('p', { textContent: line }), el('div', { className: 'acts3' }, ...acts));
-    } else kids.push(el('p', { textContent: this.phase === 'over' ? '' : 'Everyone moves at once…' }));
+    } else kids.push(el('p', { textContent: this.phase === 'over' ? '' : this.phase === 'wait' ? 'Your orders are locked in. Waiting for your friend…' : 'Everyone moves at once…' }));
+    if (this.news || !busy && this.keen === m.turn) kids.unshift(el('p', { className: 'news', role: 'status', textContent: this.news || 'Your friend is ready.' }));
     const trio = el('div', { className: 'trio' }, ...m.units.filter(u => u.side === 0).map(u => {
       const o = this.orders[u.id], b = btn('', () => { if (this.phase === 'orders' && u.hp > 0) { this.sel = u.id; this.kit.sfx('tap'); this.panel(); } }), hp = el('i'); hp.style.width = u.hp / u.max * 100 + '%'; b.append(this.face(u, portrait), el('span', {}, el('b', { textContent: u.name }), el('em', {}, hp)));
       if (u.hp > 0 && o?.done && !busy) { const k = el('u'); k.innerHTML = svg(ACT[o.act].icon); b.append(k); } b.disabled = u.hp <= 0 || busy; b.setAttribute('aria-pressed', !busy && u.id === this.sel); return b;
     }));
-    const all = this.mine().every(u => this.orders[u.id]?.done), go = busy ? btn(this.fast ? 'Fast' : 'Speed up', () => { this.fast = !this.fast; this.panel(); }) : btn('Go!', () => this.go(), all ? 'go' : 'half');
+    const all = this.mine().every(u => this.orders[u.id]?.done), go = this.phase === 'wait' ? Object.assign(btn('Ready'), { disabled: true }) : busy ? btn(this.fast ? 'Fast' : 'Speed up', () => { this.fast = !this.fast; this.panel(); }) : btn('Go!', () => this.go(), all ? 'go' : 'half');
     kids.push(el('div', { className: 'last' }, trio, go)); this.box.replaceChildren(top, el('div', { className: 'abot' }, ...kids));
   }
   face(u, portrait) { const all = this.faces ||= {}; return all[u.id] ||= portrait(u.kind, 2, 44, 44, { genes: u.genes }); }
@@ -66,9 +67,14 @@ export class Fight {
 
   // ---- a turn ----
   go() {
-    if (this.phase !== 'orders') return; this.phase = 'play'; this.kit.seen = true; this.kit.sfx('buy'); const mine = Object.fromEntries(Object.entries(this.orders).map(([k, o]) => [k, { x: o.x, y: o.y, act: o.act, aim: o.aim }])), theirs = B.think(B.copy(this.m), 1, this.level);
-    this.play(B.resolve(this.m, { ...mine, ...theirs }));
+    if (this.phase !== 'orders') return; this.kit.seen = true; this.kit.sfx('buy'); const mine = Object.fromEntries(Object.entries(this.orders).map(([k, o]) => [k, { x: o.x, y: o.y, act: o.act, aim: o.aim }])), turn = this.m.turn;
+    if (this.friend) { this.phase = 'wait'; this.mineNow = mine; this.panel(); this.friend.lock(turn, mine); } else this.run(mine, B.think(B.copy(this.m), 1, this.level));
   }
+  run(mine, theirs) { this.phase = 'play'; this.keen = 0; this.play(B.resolve(this.m, { ...mine, ...theirs })); this.friend?.check(this.m); }
+  // ---- news from the other phone ----
+  theirs(turn, orders) { if (this.phase === 'wait' && turn === this.m.turn) this.run(this.mineNow, orders); }
+  ready(turn) { this.keen = turn; if (this.phase === 'orders') this.panel(); }
+  tell(text) { this.news = text; this.panel(); }
   play(ev) { // turn what happened into a line of little scenes
     const say = (u, text, color) => { const a = this.actors.get(u), [x, y] = iso(a.x, a.y); this.view.float(x, y - a.z - 66, text, color); }, S = this.steps = [], sfx = this.kit.sfx, moves = ev.filter(e => e.t === 'move'), thrown = ev.filter(e => e.t === 'thrown'), step = (time, run, start, end) => S.push({ time, run, start, end });
     const slide = (list, time, fly) => step(time, k => { for (const e of list) { const a = this.actors.get(e.id), n = e.path.length, f = Math.min(n - 1e-6, k * n), i = Math.floor(f), p = i ? e.path[i - 1] : e.from, q = e.path[i], r = f - i, z0 = this.ground(...p), z1 = this.ground(...q), up = a.up; a.x = p[0] + (q[0] - p[0]) * r; a.y = p[1] + (q[1] - p[1]) * r; a.z = z0 + (z1 - z0) * r + (up ? Math.sin(k * Math.PI) * (18 + n * 6) : Math.abs(z1 - z0) > 6 ? Math.sin(r * Math.PI) * 9 : 0); a.leg = { k: r, d: 1 }; a.fly = up; a.pose = fly ? 'sit' : up ? 'fly' : 'walk'; if (!fly) { const t = q[0] - p[0] - q[1] + p[1]; if (t) a.face = t > 0 ? 1 : -1; } } },

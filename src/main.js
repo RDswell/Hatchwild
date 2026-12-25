@@ -5,6 +5,9 @@ import { View, iso } from './draw.js';
 import { Life, doing } from './life.js';
 import { Fight } from './arena.js';
 import { rivals, LEVELS as SKILL } from './battle.js';
+import { Friend, sum } from './versus.js';
+import { Link, cleanCode, goodCode } from './net.js';
+import { pack, unpack } from './carry.js';
 import { Sound } from './sound.js';
 import { LAND, LAND_NAME, LAND_PLURAL, LAND_HOW, CREATURES, KINDS, DRAGONS, EGGS, EGG_TYPES, WISHES, SNACKS, STAGES, LEVELS, RARE, OPPOSITE } from './creatures.js';
 
@@ -21,7 +24,7 @@ const svg = k => `<svg viewBox="0 0 24 24">${ICON[k]}</svg>`, STAR = '<svg viewB
 const LABEL = { look: 'Look', raise: 'Raise', lower: 'Lower', wet: 'Wet', dry: 'Dry', warm: 'Warm', cool: 'Cool' };
 
 const view = new View($('map'));
-let life = new Life(), watch = false, fight = null, missed = null;
+let life = new Life(), watch = false, fight = null, missed = null, friend = null;
 let s, tool = 'look', sel = null, tile = null, place = null, hover = null, undo = [], clock = 0, last = Date.now(), saved = 0, sound = null, quiet = store.get('hatchwild-quiet') === '1', queue = [], naming = false, matching = false;
 const sfx = (n, a) => sound?.play(n, a);
 function wake() { if (!sound) { const C = window.AudioContext || window.webkitAudioContext; if (!C) return; try { sound = new Sound(new C()); sound.mute(quiet); } catch { return; } } if (sound.ctx.state !== 'running') sound.ctx.resume?.().catch(() => {}); }
@@ -47,7 +50,7 @@ function landPic(land, w = 72, h = 66) { const c = el('canvas', { width: w * 2, 
 
 // ---- dialogs ----
 function show(...kids) { $('card').replaceChildren(...kids.filter(Boolean)); $('veil').hidden = false; $('card').scrollTop = 0; $('card').focus({ preventScroll: true }); }
-function hide() { $('veil').hidden = true; if (queue.length) queue.shift()(); }
+function hide() { part(); $('veil').hidden = true; if (queue.length) queue.shift()(); }
 const later = f => $('veil').hidden && !fight ? f() : queue.push(f);
 const btn = (text, on, cls = '') => { const b = el('button', { textContent: text, className: cls }); b.onclick = () => { wake(); on(b); }; return b; };
 const gallery = kinds => el('div', { className: 'set' }, ...kinds.map(k => portrait(k, 2, 90, 90)));
@@ -111,28 +114,85 @@ function book() {
 }
 // ---- friendly matches ----
 const kit = { el, btn, portrait, sfx: (...a) => sfx(...a), svg: p => `<svg viewBox="0 0 24 24">${p}</svg>`, get seen() { return s.matches > 0 || this.done; }, set seen(v) { this.done = v; } };
+// Phones can only reach each other from the game's own address, not from inside another page
+const HOME = 'https://rdswell.github.io/Hatchwild/', framed = window.top !== window, base = framed ? HOME : location.origin + location.pathname;
+const PALS = SKILL.length; // the choice after the three computer levels: a friend
 let crew = null, skill = 0;
+const grownUps = () => s.nests.filter(n => n.kind && n.stage === 2);
+const muster = () => { const l = grownUps(); crew = (crew || []).filter(id => l.some(n => n.id === id)); if (!crew.length) crew = l.slice(0, 3).map(n => n.id); };
+function crewPicker(draw) {
+  const l = grownUps(), guests = 3 - crew.length, line = guests ? `${guests === 1 ? 'A visitor' : guests === 2 ? 'Two visitors' : 'Three visitors'} will ${guests === 3 ? 'play for you' : 'join your team'}.` : crew.some(id => { const p = G.partner(s, l.find(n => n.id === id)); return p && crew.includes(p.id); }) ? 'A couple plays side by side, and can strike together once.' : 'Your team is ready.';
+  return [l.length ? el('h2', { textContent: 'Pick up to three' }) : null, l.length ? el('div', { className: 'crew' }, ...l.map(n => { const b = btn('', () => { if (crew.includes(n.id)) crew = crew.filter(i => i !== n.id); else { if (crew.length === 3) crew.shift(); crew.push(n.id); } sfx('tap'); draw(); }); b.append(portrait(n.kind, 2, 62, 62, { genes: n.genes }), el('b', { textContent: n.name })); b.setAttribute('aria-pressed', crew.includes(n.id)); return b; })) : null, el('p', { textContent: line })];
+}
 function matchCard() {
-  const grown = s.nests.filter(n => n.kind && n.stage === 2), foe = rivals(s.seed * 97 + s.matches * 13 + 5); if (!grown.length) return say('Once a creature is grown, you can play friendly matches.');
-  crew = (crew || []).filter(id => grown.some(n => n.id === id)); if (!crew.length) crew = grown.slice(0, 3).map(n => n.id);
+  const foe = rivals(s.seed * 97 + s.matches * 13 + 5); if (!grownUps().length) return say('Once a creature is grown, you can play friendly matches.'); muster();
   const draw = () => {
-    const guests = 3 - crew.length, line = guests ? `${guests === 1 ? 'A visitor' : 'Two visitors'} will join your team.` : crew.some(id => { const p = G.partner(s, grown.find(n => n.id === id)); return p && crew.includes(p.id); }) ? 'A couple plays side by side, and can strike together once.' : 'Your team is ready.';
-    show(el('h1', { textContent: 'Friendly match' }), el('div', { className: 'foe' }, ...foe.team.map(u => portrait(u.kind, 2, 86, 86))), el('p', { textContent: `${foe.keeper} has come to play. Nobody gets hurt, and the tired ones take a nap.` }),
-      el('div', { className: 'seg' }, ...SKILL.map((l, i) => { const b = btn(l.name, () => { skill = i; draw(); }); b.setAttribute('aria-pressed', i === skill); return b; })), el('p', { textContent: `Win ${G.PRIZE[skill][0]} Wonder and a ribbon each. Even if you lose, you get ${G.PRIZE[skill][1]}.` }), el('h2', { textContent: 'Pick up to three' }),
-      el('div', { className: 'crew' }, ...grown.map(n => { const b = btn('', () => { if (crew.includes(n.id)) crew = crew.filter(i => i !== n.id); else { if (crew.length === 3) crew.shift(); crew.push(n.id); } sfx('tap'); draw(); }); b.append(portrait(n.kind, 2, 62, 62, { genes: n.genes }), el('b', { textContent: n.name })); b.setAttribute('aria-pressed', crew.includes(n.id)); return b; })),
-      el('p', { textContent: line }), btn('Start', () => startMatch(foe), 'go'), btn('Not now', hide)); const go = [...$('card').querySelectorAll('button')].find(b => b.textContent === 'Start'); go.disabled = !crew.length;
+    const pal = skill === PALS, seg = el('div', { className: 'seg' }, ...[...SKILL.map(l => l.name), 'A friend'].map((name, i) => { const b = btn(name, () => { skill = i; draw(); }); b.setAttribute('aria-pressed', i === skill); return b; }));
+    const top = [el('h1', { textContent: 'Friendly match' }), pal ? null : el('div', { className: 'foe' }, ...foe.team.map(u => portrait(u.kind, 2, 86, 86))), el('p', { textContent: pal ? 'Play against a friend, each on your own phone. Nobody gets hurt, and the tired ones take a nap.' : `${foe.keeper} has come to play. Nobody gets hurt, and the tired ones take a nap.` }), seg];
+    if (pal && framed) return show(...top, el('p', { textContent: 'This page can’t connect two phones. The game’s own address can, and you can take your island there.' }), btn('Take my island there', carryCard, 'go'), btn('Not now', hide));
+    if (pal) return show(...top, ...crewPicker(draw), btn('Invite a friend', invite, 'go'), btn('I have a code', () => joinCard('')), btn('Not now', hide));
+    const go = btn('Start', () => startMatch(foe), 'go'); go.disabled = !crew.length;
+    show(...top, el('p', { textContent: `Win ${G.PRIZE[skill][0]} Wonder and a ribbon each. Even if you lose, you get ${G.PRIZE[skill][1]}.` }), ...crewPicker(draw), go, btn('Not now', hide));
   }; draw();
 }
-function startMatch(foe) {
-  const mine = crew.map(id => s.nests.find(n => n.id === id)), team = mine.map(n => { const l = G.romance(s, n), p = l && !l.quarrel ? mine.indexOf(G.partner(s, n)) : -1; return { kind: n.kind, name: n.name, genes: n.genes, temper: n.temper, ribbons: n.ribbons, mate: p >= 0 ? p : null }; }), ids = [...crew];
-  if (team.length < 3) { const extra = rivals(s.seed + s.matches * 7 + 3).team; while (team.length < 3) team.push({ ...extra[team.length], mate: null }); }
-  $('veil').hidden = true; clearSel(); setTool('look', true); keep(); const wonder = s.wonder; missed = [];
-  fight = new Fight(kit, $('map'), view.d, [team, foe.team], foe.keeper, skill, s.seed * 5 + s.matches * 31 + 1, (over, m) => {
-    fight.close(); fight = null; view.resize(); view.bits = []; view.was = []; view.pop = []; const news = { events: missed, wonder: Math.floor(s.wonder - wonder) }; missed = null; const rest = () => { if (news.events.some(e => ['hatch', 'grow', 'laid', 'bond', 'quarrel'].includes(e.type))) returned(news, 'Meanwhile, at home'); };
-    bars(); hint(); if (!over) return rest();
-    const w = over.win, prize = G.matchDone(s, ids, w, skill); keep(); sfx(w === 0 ? 'won' : 'lose');
-    show(el('div', { className: 'foe' + (w === 1 ? '' : ' ours') }, ...(w === 1 ? foe.team : team).map(u => portrait(u.kind, 2, 86, 86, { genes: u.genes }))), el('h1', { textContent: w === 0 ? 'You won!' : w === 1 ? `${foe.keeper.split(' of ')[0]} won` : 'A draw!' }), el('p', { textContent: `${m.points[0]} points to ${m.points[1]}${over.why === 'tired' ? ', with one side all worn out' : ''}. ${w === 0 ? `A ribbon for ${say3(ids.map(id => G.nameOf(s, id)))}.` : 'Everyone shook paws, hooves and claws.'}` }), el('p', { textContent: `+${prize} Wonder` }), btn('Play again', () => { hide(); matchCard(); }), btn('Back to the island', hide, 'go')); queue.push(rest);
-  });
+function lineup() { // your chosen three, with visitors in any empty places
+  const mine = crew.map(id => s.nests.find(n => n.id === id)).filter(Boolean), team = mine.map(n => { const l = G.romance(s, n), p = l && !l.quarrel ? mine.indexOf(G.partner(s, n)) : -1; return { kind: n.kind, name: n.name, genes: n.genes, temper: n.temper, ribbons: n.ribbons, mate: p >= 0 ? p : null }; });
+  if (team.length < 3) { const extra = rivals(s.seed + s.matches * 7 + 3).team; while (team.length < 3) team.push({ ...extra[team.length], mate: null }); } return team;
+}
+// ---- playing a friend ----
+function part() { if (!friend) return; const f = friend; friend = null; f.leave(); }
+const WHY = { code: 'No friend is waiting with that code. Check it, or ask for a new one.', full: 'That match already has two players.', version: 'One of you has an older version of the game. Reload the page on both phones, then try again.', reach: 'The two phones couldn’t reach each other. Try with both on the same Wi-Fi.', service: 'The service that introduces the phones can’t be reached. Check your connection and try again.' };
+function snag(why) { friend = null; if (fight) { fight.close(); queue.push(endFight()); } show(el('h1', { textContent: 'No match yet' }), el('p', { textContent: WHY[why] || WHY.reach }), btn('Try again', () => { skill = PALS; if (grownUps().length) matchCard(); else joinCard(''); }, 'go'), btn('Back to the island', hide)); }
+function meet(waiting) {
+  part(); const ids = [...crew], team = lineup(); let me; const now = f => (...a) => { if (friend === me) f(...a); };
+  me = friend = new Friend(Link, team, { code: now(waiting), start: now((theirs, seed) => { sfx('won'); startMatch({ keeper: 'Friend', team: theirs }, { team, ids, seed }); }), fail: now(snag),
+    ready: now(t => fight?.ready(t)), turn: now((t, o) => fight?.theirs(t, o)), lost: now(() => fight?.tell('Connection lost. Trying again…')), back: now(() => fight?.tell(null)),
+    wants: now(() => { me.keen = true; me.note?.('Your friend wants to play again.'); }),
+    left: now(() => { friend = null; if (fight && !fight.m.over) stopMatch('Your friend has left the match.'); else me.note?.('Your friend has gone home.', true); }),
+    odd: now(() => { part(); if (fight) stopMatch('The two phones no longer agree, so this match doesn’t count. Reload the page on both, then try again.'); else snag('version'); }) });
+  return me;
+}
+function invite() {
+  sfx('buy'); show(el('h1', { textContent: 'Invite a friend' }), el('p', { textContent: 'Getting a code…' }), btn('Cancel', hide));
+  meet(code => {
+    const link = base + '#play=' + code, note = el('p', { textContent: 'Waiting for your friend. Keep this page open.', role: 'status' });
+    show(el('h1', { textContent: 'Invite a friend' }), el('p', { textContent: 'Send the link, or have them type this code:' }), el('div', { className: 'code', textContent: code }),
+      btn('Send the link', async b => { try { if (navigator.share) return await navigator.share({ title: 'Hatchwild', text: 'Come and play a friendly match!', url: link }); } catch (e) { if (e.name === 'AbortError') return; } b.textContent = await copyText(link) ? 'Link copied' : link; }, 'go'), note, btn('Cancel', hide));
+  }).host();
+}
+function joinCard(code) {
+  muster(); const draw = () => {
+    const f = code ? null : el('input', { id: 'code', maxLength: 5, autocomplete: 'off', spellcheck: false, placeholder: 'ABCDE' }); f?.setAttribute('aria-label', 'Code'); f?.setAttribute('autocapitalize', 'characters');
+    const go = () => { const c = code || cleanCode(f.value); if (!goodCode(c)) { sfx('no'); return f?.focus(); } sfx('buy'); show(el('h1', { textContent: 'Joining' }), el('p', { textContent: 'Looking for your friend…', role: 'status' }), btn('Cancel', hide)); meet(() => {}).join(c); };
+    if (f) f.onkeydown = e => { if (e.key === 'Enter') go(); };
+    show(el('h1', { textContent: 'Friendly match' }), el('p', { textContent: code ? 'A friend is waiting to play three against three. Nobody gets hurt.' : 'Type the five letters your friend sees.' }), f, ...crewPicker(() => { const v = f?.value; draw(); if (v) $('code').value = v; }), btn('Join', go, 'go'), btn('Not now', hide));
+  }; draw();
+}
+// ---- a match ----
+let homeNews = null;
+function endFight() { fight = null; view.resize(); view.bits = []; view.was = []; view.pop = []; const news = { events: missed, wonder: Math.floor(s.wonder - homeNews) }; missed = null; bars(); hint(); return () => { if (news.events.some(e => ['hatch', 'grow', 'laid', 'bond', 'quarrel'].includes(e.type))) returned(news, 'Meanwhile, at home'); }; }
+function stopMatch(text) { fight.close(); const rest = endFight(); friend = null; show(el('h1', { textContent: 'Match over' }), el('p', { textContent: text }), btn('Back to the island', hide, 'go')); queue.push(rest); }
+function startMatch(foe, pal) {
+  const team = pal ? pal.team : lineup(), ids = pal ? pal.ids : [...crew], me = pal && friend; if (me) me.note = null, me.keen = false;
+  $('veil').hidden = true; clearSel(); setTool('look', true); keep(); homeNews = s.wonder; missed = [];
+  fight = new Fight(kit, $('map'), view.d, [team, foe.team], foe.keeper, skill, pal ? pal.seed : s.seed * 5 + s.matches * 31 + 1, (over, m) => {
+    fight.close(); const rest = endFight(); if (!over) { part(); return rest(); }
+    const w = over.win, prize = G.matchDone(s, ids, w, pal ? 1 : skill), names = ids.filter(id => s.nests.some(n => n.id === id)).map(id => G.nameOf(s, id)); keep(); sfx(w === 0 ? 'won' : 'lose');
+    const note = el('p', { role: 'status' }), more = btn('Play again', () => { if (!pal) { hide(); return matchCard(); } if (friend !== me) return; more.disabled = true; note.textContent = 'Waiting for your friend…'; me.again(); });
+    if (pal) { me.note = (t, gone) => { note.textContent = t; if (gone) more.disabled = true; }; if (friend !== me) me.note('Your friend has gone home.', true); else if (me.keen) me.note('Your friend wants to play again.'); }
+    show(el('div', { className: 'foe' + (w === 1 ? '' : ' ours') }, ...(w === 1 ? foe.team : team).map(u => portrait(u.kind, 2, 86, 86, { genes: u.genes }))), el('h1', { textContent: w === 0 ? 'You won!' : w === 1 ? `${pal ? 'Your friend' : foe.keeper.split(' of ')[0]} won` : 'A draw!' }), el('p', { textContent: `${m.points[0]} points to ${m.points[1]}${over.why === 'tired' ? ', with one side all worn out' : w >= 0 && m.points[0] === m.points[1] ? ', and the winners had more energy left' : ''}. ${w === 0 && names.length ? `A ribbon for ${say3(names)}.` : 'Everyone shook paws, hooves and claws.'}` }), el('p', { textContent: `+${prize} Wonder` }), pal ? note : null, more, btn('Back to the island', hide, 'go')); queue.push(rest);
+  }, pal ? { lock: (t, o) => me.duel.lock(t, o), check: m => me.duel.check(m.over ? m.turn : m.turn - 1, sum(m, me.seat)) } : null);
+}
+// ---- taking an island to another phone or address ----
+async function copyText(t) { try { await navigator.clipboard.writeText(t); return true; } catch { const f = el('textarea', { value: t }); $('card').append(f); f.select(); let ok = false; try { ok = document.execCommand('copy'); } catch { /* the person can still copy by hand */ } f.remove(); return ok; } }
+async function carryCard() {
+  keep(); const link = base + '#island=' + await pack({ at: Date.now(), s }), box = el('textarea', { value: link, readOnly: true }); box.setAttribute('aria-label', 'Your island as a link'); box.onfocus = () => box.select();
+  show(el('h1', { textContent: 'Take your island along' }), el('p', { textContent: 'This link holds your whole island. Open it in the browser where you want to play. The island here stays as it is.' }), box, btn('Copy the link', async b => { b.textContent = await copyText(link) ? 'Copied' : 'Hold the box above to copy'; }, 'go'), navigator.share && !framed ? btn('Send the link', () => navigator.share({ title: 'My Hatchwild island', url: link }).catch(() => {})) : null, btn('Back to the island', hide));
+}
+async function arriving(text) {
+  const got = await unpack(text), fresh = got && G.load(JSON.stringify(got.s)); if (!fresh) return show(el('h1', { textContent: 'That link is damaged' }), el('p', { textContent: 'Part of it is missing. Copy the whole link again and open it once more. Nothing here has changed.' }), btn('Back to the island', hide, 'go'));
+  const n = fresh.nests.filter(n => n.kind).length, mine = s.nests.filter(n => n.kind).length;
+  show(el('h1', { textContent: 'An island arrives' }), el('p', { textContent: `It has ${n === 1 ? '1 creature' : n + ' creatures'} and ${Math.floor(fresh.wonder)} Wonder.${mine ? ` It would replace the island here, which has ${mine === 1 ? '1 creature' : mine + ' creatures'}.` : ''}` }), btn('Bring it here', () => { if (mine) store.set(KEY + '-before', JSON.stringify({ at: Date.now(), s })); queue = []; settleIn(fresh, Math.min(Date.now(), +got.at || Date.now())); keep(); hide(); say('Your island is here.'); }, 'go'), btn(mine ? 'Keep the island here' : 'Not now', hide));
 }
 $('match').onclick = () => { wake(); sfx('tap'); matchCard(); };
 function menu() {
@@ -141,6 +201,7 @@ function menu() {
     el('p', { textContent: 'One finger shapes or looks around. Two fingers move and zoom. Your island saves itself in this browser and carries on while you are away, for up to 8 hours.' }),
     btn('Just watch', () => { hide(); setTool('look'); clearSel(); watch = true; document.body.classList.add('watch'); say('Tap the sky when you want the buttons back.', 4); }),
     btn(quiet ? 'Turn sound on' : 'Turn sound off', b => { quiet = !quiet; sound?.mute(quiet); store.set('hatchwild-quiet', quiet ? '1' : '0'); b.textContent = quiet ? 'Turn sound on' : 'Turn sound off'; }),
+    btn('Take this island elsewhere', carryCard),
     btn('Start a new island', b => { if (!sure) { sure = true; b.textContent = 'Tap again to lose this island for good'; return; } begin(G.newGame(Date.now() % 1e6)); queue = []; hide(); }), btn('Back to the island', hide, 'go'));
 }
 
@@ -269,7 +330,7 @@ $('egg').onclick = () => { wake(); const have = heldKinds(); if (place && !place
 $('land').onclick = () => { wake(); if (G.buyLand(s)) { sfx('buy'); fit(); keep(); } else { sfx('no'); say(`More land costs ${G.landCost(s)} Wonder. Content creatures make it.`); } bars(); };
 $('undo').onclick = () => { wake(); const o = undo.pop(); if (o) { G.reshape(s, o); sfx('undo'); keep(); } else sfx('no'); bars(); };
 $('book').onclick = () => { wake(); sfx('tap'); book(); }; $('menu').onclick = () => { wake(); sfx('tap'); menu(); };
-$('veil').onclick = e => { if (e.target === $('veil')) hide(); };
+$('veil').onclick = e => { if (e.target === $('veil') && !friend) hide(); };
 let barKey = '';
 function bars() {
   const w = Math.floor(s.wonder), rate = G.earning(s), ec = G.eggCost(s), lc = G.landCost(s), f = G.met(s), eggs = G.held(s), many = choice(), key = [w, rate, ec, lc, f, eggs, many, undo.length, !!place, s.nests.some(n => n.kind && n.stage === 2)].join(); if (key === barKey) return; barKey = key;
@@ -388,7 +449,7 @@ function lively(e) { // sights and sounds of what dragons are up to
 let slow = 0;
 function pass() { // move the game on by however long it has really been
   const now = Date.now(), dt = (now - last) / 1000; last = now; if (!(dt > 0)) return;
-  if (dt > 20) { const r = G.away(s, dt); if (fight) r.events.forEach(happen); else returned(r); keep(); } else for (const e of G.tick(s, dt)) happen(e);
+  if (dt > 20) { const r = G.away(s, dt); if (fight || friend) r.events.forEach(happen); else returned(r); keep(); } else for (const e of G.tick(s, dt)) happen(e);
 }
 let prev = 0, lag = 16;
 function frame(ms) {
@@ -409,7 +470,15 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) { pas
 
 await Promise.race([A.ready, new Promise(ok => setTimeout(ok, 9000))]); // the pictures
 let old = null; try { old = JSON.parse(store.get(KEY)); } catch { /* start fresh */ } const back = old && G.load(JSON.stringify(old.s));
-begin(back || G.newGame(Date.now() % 1e6)); if (back) { const gone = (Date.now() - old.at) / 1000; if (gone > 1) { const r = G.away(s, gone); if (gone > 60) returned(r); else r.events.forEach(happen); } }
-else show(eggPic(230, 190, 'fire'), el('h1', { textContent: 'Hatchwild' }), el('p', { textContent: 'You have a small floating island and one dragon egg. Choose who should hatch, and give them a home.' }), btn('Begin', hide, 'go'));
-window.hatchwild = { get s() { return s; }, get life() { return life; }, get fight() { return fight; }, G, view, iso, skip(sec) { for (let i = 0; i < sec; i++) G.tick(s, 1).forEach(happen); } }; // for testing in the console
+// Open an island as it is now, with whatever happened since it was last seen
+function settleIn(game, at) { begin(game); const gone = (Date.now() - at) / 1000; if (gone <= 1) return; const r = G.away(s, gone); if (gone > 60) return () => returned(r); r.events.forEach(happen); }
+// A link can bring an invitation or a whole island
+function fromLink() {
+  const [, what, text] = location.hash.match(/^#(play|island)=(.+)$/) || []; if (!what || fight) return false; history.replaceState(null, '', location.pathname + location.search);
+  if (what === 'island') { arriving(text); return true; } const code = cleanCode(text); if (!goodCode(code)) return false; part(); skill = PALS; joinCard(code); return true;
+}
+const hello = back ? settleIn(back, old.at) : (begin(G.newGame(Date.now() % 1e6)), () => show(eggPic(230, 190, 'fire'), el('h1', { textContent: 'Hatchwild' }), el('p', { textContent: 'You have a small floating island and one dragon egg. Choose who should hatch, and give them a home.' }), btn('Begin', hide, 'go')));
+if (fromLink()) { if (hello) queue.push(hello); } else hello?.();
+addEventListener('hashchange', fromLink); addEventListener('pagehide', part);
+window.hatchwild = { get s() { return s; }, get life() { return life; }, get fight() { return fight; }, get friend() { return friend; }, G, view, iso, skip(sec) { for (let i = 0; i < sec; i++) G.tick(s, 1).forEach(happen); } }; // for testing in the console
 requestAnimationFrame(frame);

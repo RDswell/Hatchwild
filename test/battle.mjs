@@ -2,20 +2,20 @@
 import assert from 'node:assert/strict';
 import * as B from '../src/battle.js';
 import { rng } from '../src/sim.js';
+import { sum } from '../src/versus.js';
 import { KINDS, CREATURES } from '../src/creatures.js';
 
 const flip = u => ({ ...u, x: 6 - u.x, y: 6 - u.y }), pick = (r, n = 3) => { const l = [...KINDS]; return Array.from({ length: n }, () => l.splice(Math.floor(r() * l.length), 1)[0]).map(kind => ({ kind, name: kind, mate: null })); };
 const play = (teams, seed, lv = [1, 1], watch) => { const m = B.newMatch(teams, seed), r = rng(seed * 7 + 1); while (!m.over) { const o = { ...B.think(m, 0, lv[0], r), ...B.think(m, 1, lv[1], r) }, ev = B.resolve(m, o); watch?.(m, o, ev); const l = B.alive(m).map(u => u.x + ',' + u.y); assert.equal(new Set(l).size, l.length, 'two on one tile, seed ' + seed); assert.ok(m.turn <= B.TURNS); } return m; };
 
 // 1. Mirror image: swap the sides and everything comes out the same, mirrored. So neither side, nor either phone, has an edge.
-for (let seed = 1; seed <= 120; seed++) {
+for (let seed = 1; seed <= 400; seed++) {
   const r = rng(seed), a = pick(r), b = pick(r); if (seed % 3 === 0) { a[0].mate = 1; a[1].mate = 0; } if (seed % 4 === 0) { b[1].mate = 2; b[2].mate = 1; }
   const m = B.newMatch([a, b], seed), w = B.newMatch([b, a], seed);
-  // the arena depends on who is playing, not on who sits where
-  Object.assign(w, { high: [...m.high], wet: [...m.wet], temp: [...m.temp] });
+  assert.equal(sum(w, 1), sum(m, 0), 'the arena depends on who is playing, not on who sits where');
   while (!m.over) {
     const o = { ...B.think(m, 0, 0, r), ...B.think(m, 1, 0, r) }, p = {}; for (const [id, q] of Object.entries(o)) p[(+id + 3) % 6] = { ...flip(q), aim: q.aim == null ? null : (q.aim + 3) % 6 };
-    const again = B.copy(m); B.resolve(again, o); B.resolve(m, o); assert.deepEqual(again, m, 'the same orders must always give the same result'); B.resolve(w, p);
+    const again = B.copy(m); B.resolve(again, o); B.resolve(m, o); assert.deepEqual(again, m, 'the same orders must always give the same result'); B.resolve(w, p); assert.equal(sum(w, 1), sum(m, 0), 'both phones must see the same match');
     assert.deepEqual(w.points, [m.points[1], m.points[0]], 'seed ' + seed); for (const u of m.units) { const v = w.units[(u.id + 3) % 6], f = flip(u); assert.deepEqual([v.kind, v.hp, u.hp > 0 ? v.x : 0, u.hp > 0 ? v.y : 0], [u.kind, u.hp, u.hp > 0 ? f.x : 0, u.hp > 0 ? f.y : 0], `seed ${seed} turn ${m.turn}`); }
     const spots = B.alive(m).map(u => u.x + ',' + u.y); assert.equal(new Set(spots).size, spots.length, 'two on one tile'); for (const u of B.alive(m)) assert.ok(u.x >= 0 && u.y >= 0 && u.x < 7 && u.y < 7);
   }

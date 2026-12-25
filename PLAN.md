@@ -110,7 +110,7 @@ natures (bold and shy, playful and proud), take patience. No pair is impossible.
 
 ## Combat
 
-Friendly matches, **three against three**, tapped from the flag at the top. Now against the computer, from 0.7 against a
+Friendly matches, **three against three**, tapped from the flag at the top. Against the computer or a
 friend. The same idea rules here: **the land decides**. A match takes about 6 turns, or 3 to 5 minutes.
 
 **The arena** is 7 × 7 tiles, the same from both sides, with patches of every player's own land. Your team starts in front.
@@ -139,8 +139,20 @@ matter, and guessing the other side is the heart of it. Each turn a creature may
 
 ## Playing together
 
-Tap **Play a friend**, then send a link or a five-letter code. From there you can visit, let creatures court, or
-start a match. There is no chat and no matching with strangers. Visitors cannot change your island.
+Tap the flag, choose **A friend**, then send a link or a five-letter code. Whoever opens it can play at once: with no
+grown creatures yet, three visitors make up their team. There is no chat and no matching with strangers.
+
+- **Each phone plays the same match** by the same rules, with its own team in front. Only orders travel.
+- **No peeking:** each phone first sends its orders sealed, and shows them only once it holds the other's.
+- **No disagreeing:** after each turn the phones compare results. If they ever differ, the match doesn't count.
+- **No cheating with strength:** each phone looks up strength, speed and energy itself.
+- **Lost connection:** the phones keep trying, then carry on from the same turn.
+- **Afterwards:** the same prizes as a Keen match, and either player can ask for another.
+
+Later you can also visit, and let creatures court. Visitors cannot change your island.
+
+**Moving an island:** the menu makes a link that holds the whole island. Opening it on another phone, or at another
+address, brings the island there. It never replaces an island without asking, and the replaced one is kept once as a spare.
 
 ## Roadmap
 
@@ -154,7 +166,7 @@ Each milestone ends in a playable build. It is finished when its "done when" is 
 | 0.4 (done) | Better looking, simpler hatching | Land, eggs, nests, clouds and rock rendered in 3D, light on creatures, waterfalls, a hatching burst, hatching in two taps | Anyone can hatch a dragon without being told how |
 | 0.5 (done) | Love | Natures, dates, courtship, mates, eggs that mix both parents, quarrels | Players plan their island around a couple |
 | 0.6 (done) | Combat | Arena, secret turns, the three moves, mates' joint attack, practice against the computer | Two very different teams both win about half the time |
-| 0.7 | Multiplayer combat | Room codes and links, matches between two phones, reconnecting, rematches, ribbons | Two phones finish a match, and ask for another |
+| 0.7 (done) | Multiplayer combat | Room codes and links, matches between two phones, reconnecting, rematches, ribbons | Two phones finish a match, and ask for another |
 | 0.8 | Visits | Seeing a friend's island, love across islands, trading eggs | An egg hatches with parents from two islands |
 | 0.9 | The Book | A page per creature, family trees, clues to undiscovered ones, goals | A new player always knows something to try next |
 | 1.0 | Ancients | A few huge creatures, each needing the whole island to be right | Hatching one feels like finishing the game |
@@ -174,13 +186,16 @@ The same way as [Keepstone](https://github.com/RDswell/Keepstone), reusing what 
 - `src/life.js`: what dragons do all day. It never changes the rules, isn't saved, and also runs in Node.
 - `src/draw.js`, `src/main.js`, `src/sound.js`: painting, input and saving, sound made in code.
 - `src/battle.js`: the rules of a match and the computer player; never touches the page. `src/arena.js`: the match on screen.
-- Later: `src/net.js`: links two phones directly with PeerJS, adapted from Keepstone. Both phones run the same match rules
-  and compare results each turn. Each locks in its orders before seeing the other's, so nobody can peek.
+- `src/net.js`: links two phones directly with PeerJS, adapted from Keepstone. `lib/` holds PeerJS, the one outside library,
+  loaded only to play a friend. `src/versus.js`: what the phones tell each other; never touches the page.
+- `src/carry.js`: packs an island into a link.
 - `tools/bake.c`: a small ray marcher that renders land, eggs, nests, clouds and rock; `tools/bake.py` packs them into
   `art/`. Players need neither.
 - `test/play.mjs`: scripted players that check every creature can hatch, every set of creatures the game
   asks for can fit, nobody gets stuck without an egg, and old saves still load.
 - `test/family.mjs`: a solver that finds homes for all twelve creatures at once, whatever wishes they hatch with.
+- `test/versus.mjs`: two pretend phones play whole matches while the link keeps dropping. `test/friend.py`: two real
+  browsers do the same, tapping the real buttons.
 - `test/battle.mjs`: hundreds of matches between scripted teams, to catch any creature, couple or move that wins too
   often, and to check that both sides are treated alike.
 
