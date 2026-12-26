@@ -162,7 +162,7 @@ let page = 'goals';
 const tabs = () => el('div', { className: 'tabs', role: 'tablist' }, ...[['goals', 'Goals'], ['kinds', 'Creatures'], ['lands', 'Lands']].map(([k, t]) => { const b = btn(t, () => { sfx('tap'); book(k); }); b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', k === page); return b; }));
 function giftPic(kind, on = true) { // a small view of a keepsake
   const c = el('canvas', { width: 160, height: 120 }), g = c.getContext('2d'), l = g.createLinearGradient(0, 0, 0, 120), one = { [kind]: true }; l.addColorStop(0, '#4a4aa8'); l.addColorStop(1, '#c983bd'); g.fillStyle = l; g.fillRect(0, 0, 160, 120); g.save();
-  if (kind === 'rainbow') { g.translate(-10, 8); Keep.sky(g, 160, 150, 0, one); } else if (kind === 'aurora') Keep.sky(g, 160, 230, 3, one); else if (kind === 'comets') { g.translate(10, 14); Keep.sky(g, 160, 190, .55, one); } else { g.translate(80, 62); g.scale(1.5, 1.5); if (kind === 'pennants') { g.translate(0, 26); Keep.behind(g, 3, 0, one); } else { g.translate(0, kind === 'lanterns' ? 24 : 6); Keep.above(g, 2, 2, one); } } g.restore();
+  if (kind === 'rainbow') { g.translate(-10, 8); Keep.sky(g, 160, 150, 0, one); } else if (kind === 'aurora') Keep.sky(g, 160, 230, 3, one); else if (kind === 'comets') { g.translate(10, 14); Keep.sky(g, 160, 190, .55, one); } else { g.translate(80, 62); g.scale(1.5, 1.5); if (kind === 'pennants') { g.translate(0, 26); Keep.behind(g, 3, 0, one); } else { g.translate(0, 6); Keep.above(g, 2, 2, one); } } g.restore();
   if (!on) { g.globalCompositeOperation = 'saturation'; g.fillStyle = '#888'; g.fillRect(0, 0, 160, 120); g.globalCompositeOperation = 'source-over'; g.fillStyle = '#38275fb0'; g.fillRect(0, 0, 160, 120); } return c;
 }
 function book(which = page) {
@@ -171,9 +171,9 @@ function book(which = page) {
 }
 function goalPage() {
   const now = Goals.next(s), done = Goals.GOALS.filter(g => Goals.reached(s, g)).length;
-  return [el('p', { textContent: now ? `${done} of ${Goals.GOALS.length} goals reached. Finish a chapter to earn a keepsake for your island.` : 'Every goal reached. What a keeper you are!' }), ...Goals.CHAPTERS.map(c => {
-    const all = Goals.finished(s, c), shown = s.shows[c.gift], pic = giftPic(c.gift, all), flip = all ? btn(shown ? 'Put away' : 'Show it', () => { s.shows[c.gift] = !s.shows[c.gift]; sfx('tap'); keep(); const y = $('card').scrollTop; book('goals'); $('card').scrollTop = y; }) : null;
-    return el('section', { className: 'chapter' }, el('div', { className: 'gift' }, pic, el('span', {}, el('h2', { textContent: c.name }), el('p', { textContent: all ? `Keepsake: ${c.giftName.toLowerCase()}.` : `Earns ${c.giftName.toLowerCase()}.` })), flip), ...c.goals.map(g => {
+  return [el('p', { textContent: now ? `${done} of ${Goals.GOALS.length} goals reached. Most chapters earn a keepsake for your island.` : 'Every goal reached. What a keeper you are!' }), ...Goals.CHAPTERS.map(c => {
+    const all = Goals.finished(s, c), shown = s.shows[c.gift], pic = c.gift && giftPic(c.gift, all), flip = c.gift && all ? btn(shown ? 'Put away' : 'Show it', () => { s.shows[c.gift] = !s.shows[c.gift]; sfx('tap'); keep(); const y = $('card').scrollTop; book('goals'); $('card').scrollTop = y; }) : null;
+    return el('section', { className: 'chapter' }, !c.gift ? el('h2', { textContent: c.name }) : el('div', { className: 'gift' }, pic, el('span', {}, el('h2', { textContent: c.name }), el('p', { textContent: all ? `Keepsake: ${c.giftName.toLowerCase()}.` : `Earns ${c.giftName.toLowerCase()}.` })), flip), ...c.goals.map(g => {
       const ok = Goals.reached(s, g), n = Goals.progress(s, g), bar = el('i'); bar.style.width = n / g.of * 100 + '%'; const star = el('b', { innerHTML: ok ? '<svg viewBox="0 0 24 24" class="tick"><path d="M5 13l5 5L20 7"/></svg>' : `${STAR}${g.pay}` }); star.setAttribute('aria-label', ok ? 'Reached' : `Pays ${g.pay} Wonder`);
       return el('div', { className: 'goal' + (ok ? ' done' : now?.g === g ? ' now' : '') }, el('span', {}, el('b', { textContent: g.text }), ok ? null : el('p', { textContent: g.how }), !ok && g.of > 1 ? el('em', {}, bar) : null, !ok && g.of > 1 ? el('small', { textContent: `${n} of ${g.of}` }) : null), star); }));
   })];

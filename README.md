@@ -31,7 +31,7 @@ Pages, on GitHub and deploy from `main`.
   Content mates lay eggs, and the little ones mix both parents' colours, markings, size and nature.
 - **Friendly matches.** Tap the flag, pick three grown creatures, and give orders in secret: move, then pounce, breathe or
   guard. Each beats one of the others. Hold nests for points. First to 10 wins, and nobody gets hurt.
-- **Goals.** Open the Book at the top. There are 28 goals in seven chapters, and each finished chapter puts a keepsake on your
+- **Goals.** Open the Book at the top. There are 28 goals in seven chapters, and most finished chapters put a keepsake on your
   island. The Book also has a page for every creature, and family trees.
 - **The Ancients.** Meet 12 creatures, then look under Eggs. Make the whole island right for the World Turtle, the Sky
   Serpent or the Roc, and keep it so for 10 minutes.

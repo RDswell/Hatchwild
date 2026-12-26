@@ -364,7 +364,7 @@ export function load(text) {
   // Since 1.0: the Ancients
   s.elders = Object.fromEntries(Object.keys(ELDERS).filter(k => s.elders?.[k]).map(k => [k, 1])); s.ancient = s.ancient && Object.hasOwn(ELDERS, s.ancient.kind) && !s.elders[s.ancient.kind] && s.ancient.p >= 0 ? { kind: s.ancient.kind, p: s.ancient.p, ok: false } : null;
   // Since 0.9: goals, keepsakes and what they count
-  for (const k of ['paired', 'visits', 'swaps', 'twins']) if (!Number.isFinite(s[k])) s[k] = 0; if (!Number.isFinite(s.beat)) s.beat = -1; for (const k of ['goals', 'shows']) if (!s[k] || typeof s[k] !== 'object') s[k] = {};
+  for (const k of ['paired', 'visits', 'swaps', 'twins']) if (!Number.isFinite(s[k])) s[k] = 0; if (!Number.isFinite(s.beat)) s.beat = -1; for (const k of ['goals', 'shows']) if (!s[k] || typeof s[k] !== 'object') s[k] = {}; delete s.shows.lanterns;
   s.pals = Array.isArray(s.pals) ? s.pals.filter(p => p && alive(p.id) && typeof p.uid === 'string' && CREATURES[p.kind] && Number.isFinite(p.love) && p.level >= 0 && p.level <= 3) : []; for (const p of s.pals) if (!Number.isFinite(p.laid)) p.laid = -1e9; // since 0.8
   s.snacks = Array.isArray(s.snacks) ? s.snacks.filter(k => k && SNACKS[k.kind] && inside(s, k.x, k.y)) : []; for (const k of ['snackT', 'snackN', 'petted', 'ate']) if (!Number.isFinite(s[k])) s[k] = 0;
   return s;

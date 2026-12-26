@@ -1,4 +1,4 @@
-// The goals in the Book: seven chapters of four. Finishing a chapter earns a keepsake that shows on the island.
+// The goals in the Book: seven chapters of four. Finishing any but the first earns a keepsake that shows on the island.
 // Never touches the page.
 import * as G from './sim.js';
 import { FAMILY, KINDS } from './creatures.js';
@@ -8,7 +8,7 @@ const born = s => kinds(s).filter(n => n.parents), young = (s, n) => (n.parents 
 // Each goal: [id, what to do, how, Wonder it pays, how far along, out of]
 const list = (...l) => l.map(([id, text, how, pay, now, of = 1]) => ({ id, text, how, pay, now, of }));
 export const CHAPTERS = [
-  { id: 'steps', name: 'First steps', gift: 'lanterns', giftName: 'Paper lanterns', goals: list(
+  { id: 'steps', name: 'First steps', goals: list(
     ['hatch', 'Hatch a creature', 'Place an egg on land that suits it.', 10, s => G.met(s)],
     ['snack', 'Give out 3 snacks', 'Tap a snack on the island, and someone comes for it.', 15, s => s.ate, 3],
     ['heart', 'Win a heart', 'Stroke a creature with your finger. It counts once a minute.', 15, s => best(kinds(s), G.hearts)],
@@ -44,14 +44,14 @@ export const CHAPTERS = [
     ['swap', 'Swap or give an egg', 'On a visit, tap Swap eggs.', 50, s => s.swaps],
     ['twins', 'Raise a couple from two islands', 'On a visit, date until they lay an egg for each island.', 120, s => s.twins]) },
 ];
-export const GOALS = CHAPTERS.flatMap(c => c.goals), GIFTS = CHAPTERS.map(c => c.gift);
+export const GOALS = CHAPTERS.flatMap(c => c.goals), GIFTS = CHAPTERS.map(c => c.gift).filter(Boolean);
 export const reached = (s, g) => !!s.goals[g.id];
 export const progress = (s, g) => reached(s, g) ? g.of : Math.max(0, Math.min(g.of, Math.floor(g.now(s) || 0)));
 export const finished = (s, c) => c.goals.every(g => reached(s, g));
 // Look for goals that have just been reached, and pay for them
 export function check(s) {
   const out = { goals: [], chapters: [], wonder: 0 }; for (const g of GOALS) if (!reached(s, g) && g.now(s) >= g.of) { s.goals[g.id] = 1; s.wonder += g.pay; out.wonder += g.pay; out.goals.push(g); }
-  if (out.goals.length) for (const c of CHAPTERS) if (finished(s, c) && s.shows[c.gift] === undefined) { s.shows[c.gift] = true; out.chapters.push(c); } return out;
+  if (out.goals.length) for (const c of CHAPTERS) if (c.gift && finished(s, c) && s.shows[c.gift] === undefined) { s.shows[c.gift] = true; out.chapters.push(c); } return out;
 }
 // What to try next: the first open goal of the first open chapter. Goals that need a friend come last.
 export function next(s) { for (const c of CHAPTERS) for (const g of c.goals) if (!reached(s, g)) return { c, g }; return null; }

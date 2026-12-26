@@ -142,11 +142,11 @@ Three pages: **Goals**, **Creatures** and **Lands**.
 
 - **Goals:** 28, in seven chapters of four. Each pays 10 to 200 Wonder, once. They count by themselves, with nothing to
   collect. Islands from before the goals get credit for what they have done, as far as the game kept count.
-- **Keepsakes:** finishing a chapter puts something lasting on the island, seen by visitors too. Each can be put away.
+- **Keepsakes:** finishing any chapter but the first puts something lasting on the island, seen by visitors too. Each can be put away.
 
 | Chapter | Goals | Keepsake |
 |---|---|---|
-| First steps | Hatch, 3 snacks, a heart, one grown | Paper lanterns |
+| First steps | Hatch, 3 snacks, a heart, one grown | None |
 | A full island | Four dragons, meet 8, all the land, twelve content | Rainbow |
 | Love | A date, mates, a love egg, a grandchild | Butterflies |
 | Friendly matches | Play, win Keen, win Fierce, 5 ribbons on one creature | Pennants |
