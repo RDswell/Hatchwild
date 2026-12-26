@@ -13,8 +13,9 @@ import { pack, unpack } from './carry.js';
 import { gem } from './gems.js';
 import * as Goals from './goals.js';
 import * as Keep from './keepsakes.js';
+import * as Old from './ancients.js';
 import { Sound } from './sound.js';
-import { LAND, LAND_NAME, LAND_PLURAL, LAND_HOW, CREATURES, JEWELS, KINDS, DRAGONS, FAMILY, EGGS, EGG_TYPES, WISHES, SNACKS, STAGES, LEVELS, RARE, OPPOSITE } from './creatures.js';
+import { LAND, LAND_NAME, LAND_PLURAL, LAND_HOW, CREATURES, JEWELS, ELDERS, KINDS, DRAGONS, FAMILY, EGGS, EGG_TYPES, WISHES, SNACKS, STAGES, LEVELS, RARE, OPPOSITE } from './creatures.js';
 
 const $ = id => document.getElementById(id), KEY = 'hatchwild-1';
 const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids.filter(k => k != null)); return e; };
@@ -58,6 +59,36 @@ function show(...kids) { $('card').replaceChildren(...kids.filter(Boolean)); $('
 function hide() { part(); $('veil').hidden = true; if (queue.length) queue.shift()(); }
 const later = f => $('veil').hidden && !fight ? f() : queue.push(f);
 const btn = (text, on, cls = '') => { const b = el('button', { textContent: text, className: cls }); b.onclick = () => { wake(); on(b); }; return b; };
+// ---- the Ancients ----
+function elderPic(kind, w, h, how = 'whole') { // the egg, the creature around an island, or only its shadow
+  const c = el('canvas', { width: w * 2, height: h * 2 }), g = c.getContext('2d'); g.scale(2, 2);
+  if (how === 'egg') { const k = h / 200; g.translate(w / 2, h / 2); g.scale(k, k); g.translate(0, 268); Old.greatEgg(g, kind, .7, 1, true, 0, 0); return c; }
+  const [k, x, y] = { turtle: how === 'dark' ? [Math.min(w / 850, h / 440), 0, -262] : [Math.min(w / 850, h / 760), 0, -150], serpent: [Math.min(w / 880, h / 660), -18, -20], roc: [Math.min(w / 740, h / 400), 0, 318] }[kind]; g.translate(w / 2, h / 2); g.scale(k, k); g.translate(x, y);
+  const rock = A.pic('rock'), stone = () => { if (rock && kind !== 'roc' && how !== 'dark') { g.drawImage(rock, -325, 6, 650, 360); const z = s.size, q = 10 / z; g.save(); g.scale(q, q); g.translate(0, (1 - z) * 16); for (let d = 0; d <= 2 * z - 2; d++) for (let x = Math.max(0, d - z + 1); x <= Math.min(d, z - 1); x++) { const y = d - x, [u, v] = iso(x, y); A.tile(g, G.landAt(s, x, y), (x * 7 + y * 13) % 4, false, u - A.OX, v - A.OY); } g.restore(); } }; if (kind === 'turtle') { Old.turtleBack(g, 1); stone(); Old.turtleFront(g, 1); } else if (kind === 'serpent') { Old.serpentBack(g, 1); stone(); Old.serpentFront(g, 1); } else Old.roc(g, .4);
+  if (how === 'dark') { g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#1c1036'; g.fillRect(0, 0, c.width, c.height); } return c;
+}
+function elderRow() {
+  const n = Object.keys(s.elders).length, open = G.met(s) >= G.ELDER_FIND, b = btn(open ? s.ancient ? 'See it' : n === 3 ? 'See them' : 'Choose' : '', elderCard, open && !s.ancient && n < 3 ? 'go' : ''); if (!open) { b.innerHTML = `${STAR}${G.ELDER_COST[0]}`; b.disabled = true; }
+  return el('div', {}, elderPic(s.ancient?.kind || 'serpent', 64, 64, 'egg'), el('span', {}, el('b', { textContent: 'Ancient eggs' }), el('p', { textContent: !open ? `Meet ${G.ELDER_FIND - G.met(s)} more creatures first` : s.ancient ? `${ELDERS[s.ancient.kind].name}: ${Math.floor(s.ancient.p / G.ELDER_WARM * 100)}% warm` : n === 3 ? 'All three live here' : `${n} of 3 found` })), b);
+}
+const askList = kind => el('div', { className: 'asks' }, ...G.asks(s, kind).map(a => { const ok = a.now >= a.of; return el('p', { className: ok ? 'ok' : '' }, el('b', { textContent: ok ? '✓' : '•' }), `${a.text}${ok ? '' : a.id === 'calm' ? `: ${a.sad} ${a.sad === 1 ? 'is' : 'are'} unhappy` : `: ${a.now} so far`}`); }));
+function elderHelp(kind) { // shape what is missing, with one tap and one undo
+  undo.push(G.shape(s)); const sad = s.nests.filter(n => n.kind && !G.home(s, n).ok); for (const n of sad) G.mend(s, n); const ok = G.ready(s, kind); if (s.ancient) s.ancient.wait = 0; keep(); bars(); sfx(ok ? 'content' : 'undo'); hide(); const left = G.asks(s, kind).filter(a => a.now < a.of);
+  say(!left.length ? 'The whole island suits it now. Keep it so.' : !ok ? 'That is all the land can do without upsetting anyone. Try more land, or move a nest.' : `The land is right. Still missing: ${say3(left.map(a => a.id === 'calm' ? `${a.sad} ${a.sad === 1 ? 'is' : 'are'} unhappy` : a.id === 'folk' ? `${a.of - a.now} more grown creatures` : a.id === 'wings' ? `${a.of - a.now} more grown creatures that fly` : a.text))}.`, 9);
+}
+function elderCard() {
+  if (s.ancient) {
+    const { kind, p } = s.ancient, e = ELDERS[kind], left = Math.ceil((G.ELDER_WARM - p) / 60), ok = G.suits(s, kind), bar = el('i'), pic = elderPic(kind, 170, 170, 'egg'); pic.className = 'mid'; bar.style.width = p / G.ELDER_WARM * 100 + '%';
+    return show(pic, el('h1', { textContent: 'An ancient egg' }), el('p', { textContent: ok ? `Everything is as it should be. ${left === 1 ? 'One more minute' : `${left} more minutes`} like this, and it will hatch.` : `It is waiting for the island to be right. After that it needs ${left} ${left === 1 ? 'minute' : 'minutes'}.` }), el('div', { className: 'warmth' }, bar), askList(kind), G.asks(s, kind).some(a => a.now < a.of && !['folk', 'wings'].includes(a.id)) ? btn('Shape the land for it', () => elderHelp(kind), 'go') : null, btn('Close', hide));
+  }
+  const rows = Object.entries(ELDERS).map(([kind, e]) => { const here = s.elders[kind], no = G.noElder(s, kind), pic = elderPic(kind, 260, 150, here ? 'whole' : 'dark'), b = here ? null : btn('', () => { if (!G.callElder(s, kind)) return sfx('no'); keep(); bars(); sfx('ancient'); fit(); elderCard(); }, 'go'); if (b) { b.innerHTML = `Call its egg <b>${STAR}${G.elderCost(s)}</b>`; b.disabled = !!no; } return el('section', { className: 'elder' }, pic, el('h2', { textContent: e.name }), el('p', { textContent: here ? e.where : e.voice }), el('p', {}, el('b', { textContent: here ? 'Gives: ' : 'Would give: ' }), e.gives), here ? null : askList(kind), b); });
+  show(el('h1', { textContent: 'The Ancients' }), el('p', { textContent: 'They are too big for any tile, and live around the island. Their eggs only warm while the whole island is right for them. Once hatched, they stay for ever.' }), ...rows, el('p', { textContent: `You have ${Math.floor(s.wonder)} Wonder.` }), btn('Close', hide));
+}
+function elderHatched(kind) {
+  const e = ELDERS[kind], n = Object.keys(s.elders).length, h = Math.max(1, Math.round(s.time / 3600)), kids = s.nests.filter(m => m.parents).length, line = t => el('p', { textContent: t }), pic = elderPic(kind, 320, 230); pic.className = 'giftbig wide';
+  show(pic, el('h1', { textContent: `The ${e.name}` }), line(e.where), el('p', {}, el('b', { textContent: 'From now on: ' }), e.gives[0].toLowerCase() + e.gives.slice(1)),
+    n === 1 ? line(`It began with one dragon egg on a small bare island. ${h === 1 ? 'An hour' : `${h} hours`} of your care later, ${G.met(s)} kinds of creature have called it home${kids ? `, ${kids === 1 ? 'one little one was' : `${kids} little ones were`} born here` : ''}${s.wins ? `, and you have won ${s.wins === 1 ? 'a match' : `${s.wins} matches`}` : ''}. Now one of the oldest beings in the sky has chosen to stay.`) : n === 3 ? line('All three Ancients live here now. No other island in the sky can say that.') : null, n === 1 ? el('p', { className: 'thanks', textContent: 'Thank you for playing Hatchwild.' }) : null, btn(n === 1 ? 'Keep playing' : 'Lovely', hide, 'go'));
+}
 // ---- amulets ----
 function gemPic(kind, level, w = 56) { const c = el('canvas', { width: w * 2, height: w * 2 }), g = c.getContext('2d'); g.translate(w, w); gem(g, { kind, level }, w * .56, .45); return c; }
 const gemName = n => `${JEWELS[n.gem.kind].name.toLowerCase()} amulet`, METAL = ['bronze', 'silver', 'gold'];
@@ -113,7 +144,7 @@ function nursery() {
     const b = btn(have ? `Place${have > 1 ? ` (${have})` : ''}` : '', () => { if (!s.eggs[t]) { if (!G.buyEgg(s, t)) { sfx('no'); return; } sfx('buy'); keep(); } hide(); startPlace(null, t); }, have || s.wonder >= cost ? 'go' : ''); if (!have) b.innerHTML = `Buy <b>${STAR}${cost}</b>`; b.disabled = !open || !have && s.wonder < cost;
     return el('div', {}, eggPic(64, 64, null, !open, t), el('span', {}, el('b', { textContent: EGGS[t].name }), el('p', { textContent: open ? `${f} of ${kinds.length} found` : `Meet ${more} more ${more === 1 ? 'creature' : 'creatures'} first` })), b);
   });
-  show(el('h1', { textContent: 'Eggs' }), el('div', { className: 'nursery' }, ...love, ...cards), el('p', { textContent: `You have ${Math.floor(s.wonder)} Wonder. Eggs cost more as your island fills up.` }), btn('Close', hide));
+  show(el('h1', { textContent: 'Eggs' }), el('div', { className: 'nursery' }, ...love, ...cards, elderRow()), el('p', { textContent: `You have ${Math.floor(s.wonder)} Wonder. Eggs cost more as your island fills up.` }), btn('Close', hide));
 }
 function returned(r, head = 'Welcome back') {
   const lines = [], by = t => r.events.filter(e => e.type === t).map(e => e.n);
@@ -124,7 +155,7 @@ function returned(r, head = 'Welcome back') {
   for (const l of s.bonds) if (l.quarrel) lines.push(`${G.nameOf(s, l.a)} and ${G.nameOf(s, l.b)} have quarrelled.`);
   if (r.wonder > 0) lines.push(`Your creatures made ${r.wonder} Wonder.`);
   if (lines.length) later(() => show(el('h1', { textContent: head }), ...lines.map(t => el('p', { textContent: t })), btn('See the island', hide, 'go')));
-  for (const e of r.events) if (e.type === 'egg') later(() => newEggs(e.t)); if (r.events.some(e => e.type === 'won')) later(won); if (r.events.some(e => e.type === 'family')) later(family);
+  for (const e of r.events) { if (e.type === 'egg') later(() => newEggs(e.t)); if (e.type === 'ancient' && head === 'Welcome back') later(() => { fit(); elderHatched(e.kind); }); } if (r.events.some(e => e.type === 'won')) later(won); if (r.events.some(e => e.type === 'family')) later(family);
 }
 // ---- the Book ----
 let page = 'goals';
@@ -419,7 +450,7 @@ let barKey = '';
 function bars() {
   const w = Math.floor(s.wonder), rate = G.earning(s), ec = G.eggCost(s), lc = G.landCost(s), f = G.met(s), eggs = G.held(s), many = choice(), key = [w, rate, ec, lc, f, eggs, many, undo.length, !!place, s.nests.some(n => n.kind && n.stage === 2)].join(); if (key === barKey) return; barKey = key;
   $('w').textContent = w; $('rate').textContent = rate ? `+${rate} a min` : ''; $('found').textContent = `${f}/${KINDS.length}`;
-  $('egg').className = eggs && !place ? 'go' : w < ec && !eggs && !many ? 'short' : ''; $('egg').innerHTML = (many || eggs) && heldKinds().length !== 1 ? `Eggs${eggs ? ` (${eggs})` : ''}` : eggs ? `Place egg${eggs > 1 ? ` (${eggs})` : ''}` : `New egg <b>${STAR}${ec}</b>`;
+  $('egg').className = eggs && !place ? 'go' : w < ec && !eggs && !many ? 'short' : ''; $('egg').innerHTML = (many || eggs || G.met(s) >= G.ELDER_FIND) && heldKinds().length !== 1 ? `Eggs${eggs ? ` (${eggs})` : ''}` : eggs ? `Place egg${eggs > 1 ? ` (${eggs})` : ''}` : `New egg <b>${STAR}${ec}</b>`;
   $('match').hidden = !s.nests.some(n => n.kind && n.stage === 2); $('land').hidden = lc == null; $('land').className = w < lc ? 'short' : ''; $('land').innerHTML = `More land <b>${STAR}${lc}</b>`; $('undo').disabled = !undo.length;
 }
 
@@ -437,6 +468,7 @@ function hint() {
     const ripe = s.nests.filter(n => n.kind && n.stage === 2), lonely = ripe.find(n => ripe.some(m => !G.noDate(s, n, m)));
     if (!s.laid) t = 'Tap Place egg to begin.';
     else if (sad) { t = `${sad.name} is unhappy: ${trouble(sad)}.`; go = () => pick(sad); }
+    else if (s.ancient && !s.ancient.ok) { const a = G.asks(s, s.ancient.kind).find(a => a.now < a.of); if (a) t = `The ancient egg is waiting. It asks for ${a.id === 'calm' ? 'a happy island' : a.text.toLowerCase()}. Tap to see.`; go = elderCard; }
     else if (row) { t = `${G.nameOf(s, row.a)} and ${G.nameOf(s, row.b)} have quarrelled. They want to live closer.`; go = () => pick(s.nests.find(n => n.id === row.b)); }
     else if (!s.petted && s.nests.some(n => n.kind)) { const n = s.nests.find(n => n.kind); t = `Stroke ${n.name} with your finger to say hello.`; }
     else if (!s.ate && s.snacks.length) { const k = s.snacks[0]; t = `${/^[aeiou]/.test(SNACKS[k.kind]) ? 'An' : 'A'} ${SNACKS[k.kind]} has appeared. Tap it to call someone over.`; }
@@ -446,6 +478,7 @@ function hint() {
     else if (G.held(s)) { const c = clue(EGG_TYPES.find(t => s.eggs[t])); t = c ? `Different land hatches a different creature. ${c}` : 'You have an egg to place.'; }
     else if (!s.dates && lonely) { t = `${lonely.name} is grown, and might like to meet someone. Tap it, then Date.`; go = () => pick(lonely); }
     else if (s.wonder >= G.GEM_COST[0] && ripe.length && !s.nests.some(n => n.gem)) { const n = ripe[0]; t = `${n.name} is fully grown. Tap here to give it a magic amulet.`; go = () => { pick(n); gemCard(n); }; }
+    else if (!s.ancient && G.met(s) >= G.ELDER_FIND && s.wonder >= G.elderCost(s) && Object.keys(s.elders).length < 3) { t = Object.keys(s.elders).length ? 'You could call another ancient egg. Tap to see.' : 'The Ancients have heard about your island. Tap here to call one.'; go = elderCard; }
     else if (left.length && s.wonder >= G.eggCost(s, next) && !young) t = `You can afford ${egg}. ${clue()}`;
     else if (left.length && !young) t = `${G.eggCost(s, next) - Math.floor(s.wonder)} more Wonder for ${egg}. Meanwhile, make room for whoever comes next.`;
     else if (!left.length && !(s.won && s.family)) { const kinds = s.won ? KINDS : DRAGONS, well = G.settled(s).length, k = kinds.find(k => !s.nests.some(n => n.kind === k && n.stage === 2)), n = s.nests.find(n => n.kind === k); if (n) { t = s.won ? `Everyone is found! ${well} of ${FAMILY} different creatures are grown and content. ${n.name} is still growing.` : `All four found! Keep them content until everyone is grown. ${n.name} is still growing.`; go = () => pick(n); } }
@@ -494,6 +527,7 @@ function tap(px, py) {
   if (watch && !over) { watch = false; document.body.classList.remove('watch'); said = null; hint(); return; }
   const n = over || view.nestAtPoint(s, life, px, py) || (t && G.nestAt(s, t.x, t.y));
   if (n) { if (n.kind) { const a = life.of(n); if (a) { life.greet(a); if (a.act !== 'nap') sfx('voice', n.kind); } } else if (G.warmEgg(s, n)) { view.nudge(n); sfx('warm'); const [x, y] = iso(n.x, n.y); view.float(x + (Math.random() - .5) * 20, y - 52, 'Hatching!'); if (sel === n || s.laid === 1) return sheet(); } else sfx('tap'); if (watch) return; return pick(n); }
+  const old = !t && !n && view.elderAt(s, px, py); if (old) { if (old === 'egg') { sfx('tap'); return elderCard(); } sfx('ancient'); const e = ELDERS[old]; return say(`The ${e.name}. ${e.voice}`, 7); }
   if (t && !(tile && tile.x === t.x && tile.y === t.y)) { sel = null; tile = t; sfx('tap'); sheet(); } else clearSel();
 }
 addEventListener('keydown', e => {
@@ -505,7 +539,7 @@ addEventListener('keydown', e => {
 // ---- running ----
 const fit = () => view.fit(s, 118, 150);
 function happen(e) {
-  const n = e.n; if (fight) { missed.push(e); if (e.type === 'won') queue.push(won); if (e.type === 'family') queue.push(family); if (e.type === 'egg') queue.push(() => newEggs(e.t)); return; }
+  const n = e.n; if (fight) { missed.push(e); if (e.type === 'won') queue.push(won); if (e.type === 'family') queue.push(family); if (e.type === 'egg') queue.push(() => newEggs(e.t)); if (e.type === 'ancient') queue.push(() => { fit(); elderHatched(e.kind); }); return; }
   if (e.type === 'hatch') { said = null; view.hatch(n, A.glow(n.kind)); sfx('hatch'); if (sel === n) sheet(); if (n.parents) setTimeout(() => later(() => hatchedHeir(n)), view.calm ? 300 : 1700); else if (e.first) setTimeout(() => later(() => hatched(n, true)), view.calm ? 300 : 1700); else say(`${n.name}, a ${low(n.kind)}, has hatched!`, 7); }
   if (e.type === 'grow') { sfx('grow'); if (life.of(n)) life.greet(life.of(n)); view.burst(n.x, n.y, A.glow(n.kind), 26, 30); say(n.stage === 2 ? `${n.name} is grown! It ${CREATURES[n.kind].does}.` : `${n.name} is growing up. It now needs ${G.room(s, n).need} ${landOf(n)} tiles${n.wish ? `, and wishes for ${WISHES[n.wish]}` : ''}.`, 9); }
   if (e.type === 'sulk') sfx('sulk'); if (e.type === 'content') { sfx('content'); }
@@ -514,6 +548,7 @@ function happen(e) {
   if (e.type === 'quarrel') { sfx('sulk'); say(`${e.a.name} and ${e.b.name} have quarrelled. They miss living close.`, 8); }
   if (e.type === 'mended') { sfx('love'); const a = life.of(e.a), b = life.of(e.b); if (a && b) view.fx({ type: 'adore', a, b }, s); say(`${e.a.name} and ${e.b.name} have made up.`, 7); }
   if (e.type === 'laid') { sfx('won'); view.burst(e.a.x, e.a.y, '#ff9fc0', 30, 20); say(`${e.a.name} and ${e.b.name} have laid an egg!`, 9); keep(); }
+  if (e.type === 'ancient') { if (!friend) hide(); clearSel(); setTool('look', true); view.elderBorn = { kind: e.kind, t: clock }; fit(); sfx('ancient'); keep(); setTimeout(() => later(() => elderHatched(e.kind)), view.calm ? 600 : 4300); }
   if (e.type === 'gift') { sfx('buy'); say('A lost egg has drifted down to your island.', 8); } if (e.type === 'won') later(won); if (e.type === 'family') later(family); if (e.type === 'egg') setTimeout(() => later(() => newEggs(e.t)), 1800);
 }
 function petIt(n) {

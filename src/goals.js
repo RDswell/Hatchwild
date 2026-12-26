@@ -1,4 +1,4 @@
-// The goals in the Book: six chapters of four. Finishing a chapter earns a keepsake that shows on the island.
+// The goals in the Book: seven chapters of four. Finishing a chapter earns a keepsake that shows on the island.
 // Never touches the page.
 import * as G from './sim.js';
 import { FAMILY, KINDS } from './creatures.js';
@@ -33,6 +33,11 @@ export const CHAPTERS = [
     ['silver', 'Raise an amulet to silver', 'Its wearer needs 3 hearts.', 80, s => gem(s, 2)],
     ['rate', 'Make 120 Wonder a minute', 'Friends side by side, mates and sunstones all help.', 100, s => Math.floor(G.earning(s)), 120],
     ['gold', 'Raise an amulet to gold', 'Its wearer needs all 5 hearts.', 150, s => gem(s, 3)]) },
+  { id: 'old', name: 'The Ancients', gift: 'signs', giftName: 'Constellations', goals: list(
+    ['twelve', 'Meet 12 different creatures', 'Then even the Ancients hear about your island.', 100, s => G.met(s), G.ELDER_FIND],
+    ['call', 'Call an ancient egg', 'Look under Eggs, below all the others.', 50, s => +!!(s.ancient || Object.keys(s.elders).length)],
+    ['elder', 'Hatch an Ancient', 'Make the whole island suit it, and keep it so for 10 minutes.', 300, s => Object.keys(s.elders).length],
+    ['elders', 'Give all three Ancients a home', 'The World Turtle, the Sky Serpent and the Roc.', 500, s => Object.keys(s.elders).length, 3]) },
   { id: 'afar', name: 'Friends afar', gift: 'comets', giftName: 'Shooting stars', goals: list(
     ['pair', 'Play a match against a friend', 'Tap the flag, then A friend.', 50, s => s.paired],
     ['visit', 'Visit a friend’s island', 'Menu, then Visit a friend.', 50, s => s.visits],

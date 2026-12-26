@@ -78,7 +78,7 @@ with sync_playwright() as p:
     assert page.evaluate("hatchwild.s.goals.hatch && hatchwild.s.goals.grown && hatchwild.s.goals.bronze")
     page.click('#book')
     if shots: page.screenshot(path=shots + '/book-goals.png')
-    assert page.locator('.chapter').count() == 6 and page.locator('.goal.now').count() == 1
+    assert page.locator('.chapter').count() == 7 and page.locator('.goal.now').count() == 1
     page.locator('.tabs button', has_text='Creatures').click()
     if shots: page.screenshot(path=shots + '/book-kinds.png')
     page.locator('.card', has_text='Fire dragon').click()
@@ -94,6 +94,26 @@ with sync_playwright() as p:
     assert page.locator('.lands canvas').count() == 12
     assert page.evaluate('document.documentElement.scrollWidth') <= page.evaluate('innerWidth')
     page.locator('#card > button.go').click()
+    # An Ancient: called, helped with one tap, hatched, and there for good
+    page.evaluate('''() => { const { s, G } = hatchwild; s.size = 12; s.wonder = 3000; let id = 900; for (const kind of ['fire', 'frost', 'griffin', 'pegasus', 'phoenix', 'unicorn', 'forest', 'water', 'thunderbird', 'kitsune']) { s.found[kind] = 1; if (s.nests.some(n => n.kind === kind)) continue; const n = { id: id++, kind, name: kind, stage: 2, p: 0, x: -9, y: 0, temper: 'bold', trust: 0, petT: 0 }; s.nests.push(n); const p = G.plan(s, kind, n); if (!p) { s.nests.pop(); continue; } G.settle(s, n, p.x, p.y); } for (const kind of ['caladrius', 'baku']) s.found[kind] = 1; for (const n of s.nests) if (n.kind) n.stage = 2; }''')
+    page.wait_for_timeout(5500)
+    while page.is_visible('#veil'): page.locator('#card > button.go').first.click(); page.wait_for_timeout(150)
+    page.evaluate("hatchwild.s.eggs.dragon = 0; hatchwild.s.heir = []")
+    page.wait_for_timeout(400)
+    page.click('#egg')
+    page.locator('.nursery button', has_text='Choose').click()
+    page.locator('.elder', has_text='World Turtle').locator('button').click()
+    assert page.evaluate('hatchwild.s.ancient.kind') == 'turtle' and page.locator('.asks p').count() == 3
+    page.click('#card > button:last-child')
+    page.evaluate("(() => { const { s, G } = hatchwild; for (const n of s.nests) if (n.kind) G.mend(s, n); G.ready(s, 'turtle'); s.nests = s.nests.filter(n => !n.kind || G.home(s, n).ok); G.ready(s, 'turtle'); s.ancient.p = 599; s.ancient.wait = 0; })()")
+    assert page.evaluate("hatchwild.G.suits(hatchwild.s, 'turtle')"), page.evaluate("JSON.stringify(hatchwild.G.asks(hatchwild.s, 'turtle'))")
+    page.wait_for_function('hatchwild.s.elders.turtle', timeout=9000)
+    page.wait_for_function("document.querySelector('#card').innerText.includes('The World Turtle')", timeout=12000)
+    assert 'Thank you for playing' in page.inner_text('#card')
+    if shots: page.screenshot(path=shots + '/end.png')
+    page.locator('#card > button.go').click()
+    page.wait_for_timeout(300)
+    while page.is_visible('#veil'): page.locator('#card > button.go').first.click(); page.wait_for_timeout(150)
     # An island from before the furred eggs is welcomed with its first one, which hatches on land of its own
     page.evaluate('''() => { const s = JSON.parse(JSON.stringify(hatchwild.s)); delete s.eggs.fur; s.eggs = { dragon: 0, feather: 0, hoof: 0 }; for (const k of ['fire', 'frost', 'water', 'forest', 'phoenix', 'griffin', 'unicorn', 'kelpie']) s.found[k] = 1; window.old = JSON.stringify({ at: Date.now(), s }); }''')
     old = page.evaluate('window.old')
@@ -116,4 +136,4 @@ with sync_playwright() as p:
     if shots: fresh.screenshot(path=shots + '/fur-hatch.png')
     assert not errors, errors
     browser.close()
-print(f'ok  the page keeps time, and a {kind} hatches content in two taps, grown neighbours go on a date, matches run, amulets and the Book work, and older islands get a furred egg')
+print(f'ok  the page keeps time, and a {kind} hatches content in two taps, grown neighbours go on a date, matches run, amulets and the Book work, an Ancient hatches, and older islands get a furred egg')

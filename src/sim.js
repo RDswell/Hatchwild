@@ -1,5 +1,5 @@
 // The rules of Hatchwild. This file never touches the page, so it also runs in Node.
-import { LAND, CREATURES, KINDS, DRAGONS, FAMILY, EGGS, EGG_TYPES, SNACKS, SNACK_LAND, TEMPERS, OPPOSITE, MARKS, RARE, JEWELS } from './creatures.js';
+import { LAND, CREATURES, KINDS, DRAGONS, FAMILY, EGGS, EGG_TYPES, SNACKS, SNACK_LAND, TEMPERS, OPPOSITE, MARKS, RARE, JEWELS, ELDERS } from './creatures.js';
 
 export const MAX = 12, START = 7, REACH = 2, SWAY = 3; // home is within 2 tiles of the nest; a grown creature sways land within 3
 export const HOME = [4, 6, 8];              // tiles of its own land a hatchling, young and grown creature needs
@@ -15,6 +15,7 @@ export const LOVE = [0, 20, 60, 120];       // points to become friends, sweethe
 export const NEAR = 3, LOVE_NEAR = 4, DATE = 8, DATE_WAIT = 45, PLAY_WAIT = 20; // points a minute for living close; points for a date
 export const STRAIN = 150, LAY = 240, HEIRS = 3, HEIR_HATCH = 240, PAIR_PAY = 4, COSY = 2, GOODBYE = 40; // seconds apart before a quarrel; seconds between eggs
 export const GEM_COST = [120, 300, 700], GEM_HEARTS = [0, 3, 5], RECUT = 60; // Wonder and hearts for each level of an amulet; Wonder to change its jewel
+export const ELDER_FIND = 12, ELDER_COST = [600, 1000, 1500], ELDER_WARM = 600, FOLK = 8, WIDE = 24, KINDS_OF_LAND = 10, WINGS = 4; // the Ancients: when they come, what they cost, seconds to hatch, and what they ask
 export const TOOLS = ['raise', 'lower', 'wet', 'dry', 'warm', 'cool'];
 
 const at = (x, y) => y * MAX + x;
@@ -22,7 +23,7 @@ export const inside = (s, x, y) => x >= 0 && y >= 0 && x < s.size && y < s.size;
 export function rng(seed) { let a = seed >>> 0; return () => { a = a + 0x6d2b79f5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 
 export function newGame(seed = 1) {
-  const s = { v: 1, seed, size: START, high: [], wet: [], temp: [], nests: [], eggs: { dragon: 1, feather: 0, hoof: 0, fur: 0 }, wonder: 10, laid: 0, nextId: 1, found: {}, free: 0, time: 0, won: false, family: false, snacks: [], snackT: 0, snackN: 0, petted: 0, ate: 0, bonds: [], pals: [], heir: [], gone: {}, dates: 0, matches: 0, wins: 0, beat: -1, paired: 0, visits: 0, swaps: 0, twins: 0, goals: {}, shows: {} };
+  const s = { v: 1, seed, size: START, high: [], wet: [], temp: [], nests: [], eggs: { dragon: 1, feather: 0, hoof: 0, fur: 0 }, wonder: 10, laid: 0, nextId: 1, found: {}, free: 0, time: 0, won: false, family: false, snacks: [], snackT: 0, snackN: 0, petted: 0, ate: 0, bonds: [], pals: [], heir: [], gone: {}, dates: 0, matches: 0, wins: 0, beat: -1, paired: 0, visits: 0, swaps: 0, twins: 0, goals: {}, shows: {}, elders: {}, ancient: null };
   const r = rng(seed);
   for (let i = 0; i < MAX * MAX; i++) { s.high.push(0); s.wet.push(r() < .72 ? 1 : 0); s.temp.push(0); }
   // A little hill to warm and a pond to look at, so the first minute has something to touch
@@ -142,7 +143,7 @@ function tiles(s, n, range, test) { let c = 0; for (let y = n.y - range; y <= n.
 // Has it enough of its own land? Rivals nearby mean it needs more, a caladrius means it needs less.
 export function room(s, n, stage = n.stage) {
   const c = CREATURES[n.kind], peace = helped(s, n, 'pack') > 0, rivals = stage === 2 && jewel(n, 'pearl') > 1 ? [] : s.nests.filter(m => m !== n && m.kind && !(peace && CREATURES[m.kind].effect !== 'pack') && c.rivals.includes(m.kind) && apart(m, n) <= SWAY && !couple(s, m, n)), soothed = helped(s, n, 'soothe') > 0, mate = partner(s, n), cosy = !!mate && apart(mate, n) <= NEAR;
-  const have = tiles(s, n, REACH, l => l === c.land), need = Math.max(2, HOME[stage] + rivals.length * RIVAL_NEED - (soothed ? SOOTHE : 0) - (cosy ? COSY : 0) - (stage === 2 ? jewel(n, 'home') : 0)); return { want: c.land, have, need, rivals, soothed, cosy, land: have >= need };
+  const have = tiles(s, n, REACH, l => l === c.land), need = Math.max(2, HOME[stage] + rivals.length * RIVAL_NEED - (soothed ? SOOTHE : 0) - (cosy ? COSY : 0) - (stage === 2 ? jewel(n, 'home') : 0) - (s.elders?.turtle ? 1 : 0)); return { want: c.land, have, need, rivals, soothed, cosy, land: have >= need };
 }
 const WET = ['lake', 'ice', 'hotspring'], TALL = ['crag', 'snowpeak', 'volcano'], WOOD = ['jungle', 'snowywood'];
 const GRANT = {
@@ -176,7 +177,8 @@ export const landCost = s => s.size < MAX ? LAND_COST[s.size - START] : null;
 export function buyLand(s) { const c = landCost(s); if (c == null || s.wonder < c) return false; s.wonder -= c; s.size++; return true; }
 
 export const hearts = n => HEARTS.filter(h => (n.trust || 0) >= h).length;
-export const pay = (s, n) => EARN[n.stage] + hearts(n) + friends(s, n).length * FRIEND_PAY + (helped(s, n, 'bless') ? BLESS_PAY : 0) + jewel(n, 'sun') + (inLove(s, n) ? PAIR_PAY : 0);
+const wage = (s, n) => EARN[n.stage] + hearts(n) + friends(s, n).length * FRIEND_PAY + (helped(s, n, 'bless') ? BLESS_PAY : 0) + jewel(n, 'sun') + (inLove(s, n) ? PAIR_PAY : 0);
+export const pay = (s, n) => s.elders?.serpent ? Math.round(wage(s, n) * 1.25) : wage(s, n);
 export const earning = s => s.nests.reduce((a, n) => a + (n.kind && home(s, n).ok ? pay(s, n) : 0), 0);
 
 // Stroking always feels nice, but only counts towards trust once a minute
@@ -211,7 +213,7 @@ export function match(a, b) {
 }
 const rosy = (a, b) => 1 + Math.max(jewel(a, 'rose'), jewel(b, 'rose'));
 const charm = (s, a, b) => (helped(s, a, 'charm') || helped(s, b, 'charm') ? 2 : 1) * rosy(a, b);
-const spring = (s, n) => 1 + Math.max(0, ...s.nests.filter(m => m !== n && apart(m, n) <= SWAY).map(m => jewel(m, 'spring')));
+const spring = (s, n) => (s.elders?.roc ? 1.5 : 1) * (1 + Math.max(0, ...s.nests.filter(m => m !== n && apart(m, n) <= SWAY).map(m => jewel(m, 'spring'))));
 // Why these two can't go on a date just now, or '' if they can
 export function noDate(s, a, b) {
   if (a === b || !a.kind || !b.kind) return 'nobody'; if (!grown(a) || !grown(b)) return 'young'; if (kin(s, a, b)) return 'kin'; const p = partner(s, a), q = partner(s, b); if (p && p !== b) return 'taken'; if (q && q !== a) return 'taken by another'; if (afar(s, a)) return 'taken'; if (afar(s, b)) return 'taken by another';
@@ -252,6 +254,38 @@ function hearths(s, dt, out) {
 export function goodbye(s, n) { if (!n.kind) return false; s.gone[n.id] = { name: n.name, kind: n.kind, parents: n.parents || [] }; s.nests = s.nests.filter(m => m !== n); s.bonds = s.bonds.filter(l => l.a !== n.id && l.b !== n.id); s.pals = s.pals.filter(p => p.id !== n.id); s.wonder += GOODBYE + gemWorth(n); return true; }
 export const nameOf = (s, id) => s.nests.find(n => n.id === id)?.name || s.gone[id]?.name || 'someone';
 export const children = (s, n) => s.nests.filter(m => m.kind && m.parents?.includes(n.id));
+
+// ---- the Ancients ----
+const lands = s => { const l = []; for (let y = 0; y < s.size; y++) for (let x = 0; x < s.size; x++) l.push([x, y, landAt(s, x, y)]); return l; };
+// The largest stretch of joined water, as a list of tiles
+function sea(s) {
+  const wet = new Map(lands(s).filter(t => WET.includes(t[2])).map(t => [t[0] + ',' + t[1], t])); let best = [];
+  while (wet.size) { const [k, t] = wet.entries().next().value, part = [t]; wet.delete(k); for (let i = 0; i < part.length; i++) for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const q = part[i][0] + a + ',' + (part[i][1] + b); if (wet.has(q)) { part.push(wet.get(q)); wet.delete(q); } } if (part.length > best.length) best = part; } return best;
+}
+// What an Ancient asks of the island, and how near it is: [{ text, now, of }]
+export function asks(s, kind) {
+  const all = s.nests.filter(n => n.kind), sad = all.filter(n => !home(s, n).ok).length, up = all.filter(grown), out = [{ id: 'calm', text: 'Nobody unhappy', now: sad ? 0 : 1, of: 1, sad }, { id: 'folk', text: `${FOLK} grown creatures`, now: up.length, of: FOLK }];
+  if (kind === 'turtle') out.push({ id: 'kinds', text: `${KINDS_OF_LAND} kinds of land`, now: new Set(lands(s).map(t => t[2])).size, of: KINDS_OF_LAND });
+  if (kind === 'serpent') out.push({ id: 'sea', text: `${WIDE} tiles of joined water, ice or hot spring`, now: sea(s).length, of: WIDE });
+  if (kind === 'roc') out.push({ id: 'high', text: `${WIDE} tiles of high ground`, now: lands(s).filter(t => TALL.includes(t[2])).length, of: WIDE }, { id: 'wings', text: `${WINGS} grown creatures that fly`, now: up.filter(n => CREATURES[n.kind].flies).length, of: WINGS });
+  return out;
+}
+export const suits = (s, kind) => asks(s, kind).every(a => a.now >= a.of);
+export const elderCost = s => ELDER_COST[Math.min(2, Object.keys(s.elders).length)];
+export function noElder(s, kind) { return s.elders[kind] ? 'here' : s.ancient ? 'busy' : met(s) < ELDER_FIND ? 'young' : s.wonder < elderCost(s) ? 'wonder' : ''; }
+export function callElder(s, kind) { if (!Object.hasOwn(ELDERS, kind) || noElder(s, kind)) return false; s.wonder -= elderCost(s); s.ancient = { kind, p: 0, ok: suits(s, kind) }; return true; }
+// Shape the land an Ancient asks for, without upsetting anyone who is content now. Returns whether the land is right.
+export function ready(s, kind) {
+  const happy = s.nests.filter(n => fine(s, n)), spare = (x, y) => s.nests.filter(n => apart(n, { x, y }) <= REACH && n.kind).length, free = () => lands(s).filter(([x, y]) => !nestAt(s, x, y)).sort((a, b) => spare(a[0], a[1]) - spare(b[0], b[1]) || a[0] + a[1] - b[0] - b[1]);
+  const attempt = (x, y, land) => { const i = at(x, y), was = [s.high[i], s.wet[i], s.temp[i]]; if (shapeTile(s, x, y, land) && happy.every(n => fine(s, n))) return true; [s.high[i], s.wet[i], s.temp[i]] = was; return false; }, land = () => asks(s, kind)[2];
+  if (kind === 'turtle') { for (const l of LAND.flat()) { const have = lands(s).map(t => t[2]); if (new Set(have).size >= KINDS_OF_LAND) break; if (have.includes(l)) continue; for (const [x, y, was] of free()) if (have.filter(h => h === was).length > 1 && attempt(x, y, l)) break; } }
+  if (kind === 'roc') for (const [x, y, was] of free()) { if (land().now >= WIDE) break; if (!TALL.includes(was)) ['crag', 'snowpeak', 'volcano'].some(l => attempt(x, y, l)); }
+  if (kind === 'serpent') { // grow the largest water outwards, and try again from elsewhere if it gets stuck
+    const start = shape(s); let best = [land().now, start], tries = [null, ...free().filter((t, i) => i % 9 === 0)]; for (const from of tries) { if (best[0] >= WIDE) break; reshape(s, start); if (from && !WET.includes(from[2]) && !['lake', 'ice', 'hotspring'].some(l => attempt(from[0], from[1], l))) continue;
+      const part = from ? [from] : sea(s), key = new Set(part.map(t => t[0] + ',' + t[1])); for (let i = 0; i < part.length && land().now < WIDE; i++) for (const [a, b] of [[1, 0], [0, 1], [-1, 0], [0, -1]]) { const x = part[i][0] + a, y = part[i][1] + b, k = x + ',' + y; if (!inside(s, x, y) || key.has(k) || land().now >= WIDE) continue; key.add(k); if (WET.includes(landAt(s, x, y)) || !nestAt(s, x, y) && ['lake', 'ice', 'hotspring'].some(l => attempt(x, y, l))) part.push([x, y]); }
+      const now = land().now; if (now > best[0]) best = [now, shape(s)]; } reshape(s, best[1]); }
+  return land().now >= land().of;
+}
 
 // ---- amulets: something for a creature that has nothing left to grow into ----
 // Why the next level can't be bought yet, or ''. The first level sets the jewel.
@@ -298,6 +332,7 @@ export function tick(s, dt) {
     }
   }
   hearths(s, dt, out);
+  if (s.ancient) { const a = s.ancient; if ((a.wait = (a.wait || 0) - dt) <= 0) { a.ok = suits(s, a.kind); a.wait = dt > 1 ? 30 : 1; } if (a.ok && (a.p += dt) >= ELDER_WARM) { s.elders[a.kind] = 1; s.ancient = null; out.push({ type: 'ancient', kind: a.kind }); } }
   if (s.snacks.length < SNACK_MAX && s.nests.some(n => n.kind) && (s.snackT += dt * (s.nests.some(n => grown(n) && n.ok && CREATURES[n.kind].effect === 'forage') ? 2 : 1)) >= SNACK_EVERY) { s.snackT = 0; const k = growSnack(s); if (k) out.push({ type: 'snack', k }); }
   if (!held(s) && s.wonder < eggCost(s) && !s.nests.some(n => !n.kind)) { if ((s.free += dt) >= FREE_EGG && earning(s) === 0) { s.free = 0; s.eggs.dragon++; out.push({ type: 'gift' }); } } else s.free = 0;
   if (!s.won && complete(s, DRAGONS)) { s.won = true; out.push({ type: 'won' }); }
@@ -326,6 +361,8 @@ export function load(text) {
   const goodEgg = e => isHeir(e) ? Array.isArray(e.kinds) && e.kinds.length && e.kinds.every(k => CREATURES[k]) && Array.isArray(e.parents) && !!e.genes : !!EGGS[e], alive = id => s.nests.some(n => n.id === id && n.kind);
   s.heir = Array.isArray(s.heir) ? s.heir.filter(e => isHeir(e) && goodEgg(e)) : []; s.gone = s.gone && typeof s.gone === 'object' ? s.gone : {}; s.bonds = Array.isArray(s.bonds) ? s.bonds.filter(l => l && alive(l.a) && alive(l.b) && Number.isFinite(l.love)) : []; for (const k of ['dates', 'matches', 'wins']) if (!Number.isFinite(s[k])) s[k] = 0;
   for (const n of s.nests) { if (!n.kind && !goodEgg(n.egg)) n.egg = 'dragon'; if (n.kind && !TEMPERS[n.temper]) n.temper = nature(rng(s.seed * 29 + n.id * 3 + 1)); if (n.genes && !(CREATURES[n.genes.coat] || RARE.includes(n.genes.coat))) delete n.genes; if (n.wish && !GRANT[n.wish]) delete n.wish; if (n.gem && !(n.gem = cleanGem(n.gem))) delete n.gem; }
+  // Since 1.0: the Ancients
+  s.elders = Object.fromEntries(Object.keys(ELDERS).filter(k => s.elders?.[k]).map(k => [k, 1])); s.ancient = s.ancient && Object.hasOwn(ELDERS, s.ancient.kind) && !s.elders[s.ancient.kind] && s.ancient.p >= 0 ? { kind: s.ancient.kind, p: s.ancient.p, ok: false } : null;
   // Since 0.9: goals, keepsakes and what they count
   for (const k of ['paired', 'visits', 'swaps', 'twins']) if (!Number.isFinite(s[k])) s[k] = 0; if (!Number.isFinite(s.beat)) s.beat = -1; for (const k of ['goals', 'shows']) if (!s[k] || typeof s[k] !== 'object') s[k] = {};
   s.pals = Array.isArray(s.pals) ? s.pals.filter(p => p && alive(p.id) && typeof p.uid === 'string' && CREATURES[p.kind] && Number.isFinite(p.love) && p.level >= 0 && p.level <= 3) : []; for (const p of s.pals) if (!Number.isFinite(p.laid)) p.laid = -1e9; // since 0.8

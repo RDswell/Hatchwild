@@ -140,7 +140,7 @@ wear one magic amulet: choose a jewel, then raise it from bronze to silver to go
 
 Three pages: **Goals**, **Creatures** and **Lands**.
 
-- **Goals:** 24, in six chapters of four. Each pays 10 to 200 Wonder, once. They count by themselves, with nothing to
+- **Goals:** 28, in seven chapters of four. Each pays 10 to 200 Wonder, once. They count by themselves, with nothing to
   collect. Islands from before the goals get credit for what they have done, as far as the game kept count.
 - **Keepsakes:** finishing a chapter puts something lasting on the island, seen by visitors too. Each can be put away.
 
@@ -151,12 +151,30 @@ Three pages: **Goals**, **Creatures** and **Lands**.
 | Love | A date, mates, a love egg, a grandchild | Butterflies |
 | Friendly matches | Play, win Keen, win Fierce, 5 ribbons on one creature | Pennants |
 | Treasures | Bronze, silver and gold amulets, 120 Wonder a minute | Northern lights |
+| The Ancients | Meet 12, call an ancient egg, hatch one, hatch all three | Constellations |
 | Friends afar | A match with a friend, a visit, an egg swap, a couple from two islands | Shooting stars |
 
 - **Creatures:** each has a page with its three ages, home, power, snack, wishes, friends and rivals. Until it is found, the
   page gives clues to its egg and land.
 - **Family trees:** grandparents, parents, mate and little ones, including those who live far away.
 - **Always something to try:** when nothing on the island needs you, the hint names the next goal.
+
+## The Ancients
+
+Three beings too big for any tile. They live **around** the island, and hatching the first one is the end of the story.
+
+| Ancient | Where | Asks for | Gives, for ever |
+|---|---|---|---|
+| World Turtle | Beneath, carrying the island on its shell | 10 kinds of land | Every creature needs 1 tile less |
+| Sky Serpent | Coiled around the rock | 24 tiles of joined water, ice or hot spring | A quarter more Wonder |
+| Roc | Behind the mountains | 24 tiles of high ground, 4 grown creatures that fly | Eggs and young grow half as fast again |
+
+- **All three also ask** for 8 grown creatures, and nobody unhappy.
+- **Calling:** after meeting 12 creatures, for 600, then 1000, then 1500 Wonder. One egg at a time floats behind the island.
+- **Warming:** it takes 10 minutes, and only counts while the whole island suits it. If something goes wrong it waits, and
+  loses nothing. It also counts while you are away.
+- **Shape the land for it** does the painting in one tap, without upsetting anyone, and can be undone.
+- **Staying:** once hatched, an Ancient never leaves, whatever happens to the land. Visitors see it too.
 
 ## Combat
 
@@ -235,7 +253,7 @@ Each milestone ends in a playable build. It is finished when its "done when" is 
 | 0.8 (done) | Visits | Seeing a friend's island, love across islands, trading eggs | An egg hatches with parents from two islands |
 | 0.8.5 (done) | Amulets | Five jewels in bronze, silver and gold for grown creatures | A full island still has something to save for |
 | 0.9 (done) | The Book | A page per creature, family trees, clues to undiscovered ones, goals | A new player always knows something to try next |
-| 1.0 | Ancients | A few huge creatures, each needing the whole island to be right | Hatching one feels like finishing the game |
+| 1.0 (done) | Ancients | A few huge creatures, each needing the whole island to be right | Hatching one feels like finishing the game |
 
 After each milestone: play it, write down the three most boring or confusing moments, and fix those first.
 
@@ -259,6 +277,7 @@ The same way as [Keepstone](https://github.com/RDswell/Keepstone), reusing what 
 - `src/afar.js`: visits: what a guest may see, love between islands, swapping eggs; never touches the page.
   `src/visit.js`: a visit on screen.
 - `src/goals.js`: goals, chapters and families; never touches the page. `src/keepsakes.js`: draws the keepsakes.
+- `src/ancients.js`: draws the Ancients and their eggs.
 - `src/gems.js`: draws the amulets.
 - `src/carry.js`: packs an island into a link.
 - `tools/bake.c`: a small ray marcher that renders land, eggs, nests, clouds and rock; `tools/bake.py` packs them into
@@ -266,6 +285,7 @@ The same way as [Keepstone](https://github.com/RDswell/Keepstone), reusing what 
 - `test/play.mjs`: scripted players that check every creature can hatch, every set of creatures the game
   asks for can fit, nobody gets stuck without an egg, and old saves still load.
 - `test/family.mjs`: a solver that finds homes for twelve different creatures at once, whatever wishes they hatch with.
+- `test/ancients.mjs`: each Ancient is possible on many full islands.
 - `test/goals.mjs`: every goal can be reached and pays once.
 - `test/amulets.mjs`: every jewel at every level, and that none of them helps in a match.
 - `test/afar.mjs`: 30 visits with dates and swaps while the link keeps dropping. `test/visit.py`: a whole visit between two

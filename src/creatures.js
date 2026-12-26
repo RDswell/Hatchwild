@@ -68,6 +68,12 @@ export const JEWELS = {
   spring: { name: 'Springstone', color: '#3fbcff', gives: [.5, 1, 1.5], text: n => `Eggs and young within 3 tiles hatch and grow ${n * 100}% faster.` },
 };
 export const KINDS = Object.keys(CREATURES);
+// The Ancients: too big for any tile. They live around the island, and each asks something of all of it.
+export const ELDERS = {
+  turtle: { name: 'World Turtle', where: 'It swims through the sky beneath you, and carries the island on its shell.', gives: 'Every creature needs 1 tile less of its own land.', voice: 'Older than the oldest mountain, and very patient.' },
+  serpent: { name: 'Sky Serpent', where: 'It lies coiled around the rock, and watches over everyone.', gives: 'Every creature makes a quarter more Wonder.', voice: 'It remembers when all of this was sea.' },
+  roc: { name: 'Roc', where: 'It glides behind the mountains on wings as wide as the island.', gives: 'Eggs hatch and young grow half as fast again.', voice: 'Its shadow used to be mistaken for the night.' },
+};
 export const FAMILY = 12; // how many different creatures, all content at once, make a full home
 export const DRAGONS = KINDS.filter(k => CREATURES[k].egg === 'dragon');
 // find: how many different creatures you must have met before this egg can be bought. cost: multiplies the price.

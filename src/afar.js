@@ -1,7 +1,7 @@
 // Two islands: what a visitor may see, love between them, and swapping eggs. Never touches the page.
 // Each phone only ever changes its own island. Everything that arrives from the other phone is checked first.
 import * as G from './sim.js';
-import { CREATURES, KINDS, EGG_TYPES, MARKS, RARE, TEMPERS, SNACKS } from './creatures.js';
+import { CREATURES, KINDS, EGG_TYPES, MARKS, RARE, TEMPERS, SNACKS, ELDERS } from './creatures.js';
 
 export const REST = 30, AGAIN = 600, ROOM = 6; // seconds between dates and between eggs of one couple; love eggs you can hold
 const whole = (n, lo, hi) => Number.isInteger(n) && n >= lo && n <= hi;
@@ -20,12 +20,12 @@ const mateOf = (s, n) => { const m = G.partner(s, n); return m ? uid(s, m.id) : 
 
 // ---- what a visitor sees ----
 export function snapshot(s) {
-  return { size: s.size, seed: s.seed, isle: isle(s), shows: s.shows, high: s.high, wet: s.wet, temp: s.temp, bonds: s.bonds.filter(l => l.level >= 2).map(l => ({ a: l.a, b: l.b, level: l.level, quarrel: l.quarrel })), snacks: s.snacks.map(k => ({ id: k.id, x: k.x, y: k.y, kind: k.kind })),
+  return { size: s.size, seed: s.seed, isle: isle(s), shows: s.shows, elders: s.elders, ancient: s.ancient && { kind: s.ancient.kind, p: Math.round(s.ancient.p / G.ELDER_WARM * 20) / 20, ok: !!s.ancient.ok }, high: s.high, wet: s.wet, temp: s.temp, bonds: s.bonds.filter(l => l.level >= 2).map(l => ({ a: l.a, b: l.b, level: l.level, quarrel: l.quarrel })), snacks: s.snacks.map(k => ({ id: k.id, x: k.x, y: k.y, kind: k.kind })),
     nests: s.nests.map(n => ({ id: n.id, x: n.x, y: n.y, kind: n.kind, stage: n.stage, name: n.name, p: Math.round(n.p / (n.need || G.GROW[n.stage] || 1) * 10) / 10, temper: n.temper, genes: n.genes, gem: n.gem, ribbons: n.ribbons, ok: n.kind ? G.home(s, n).ok : undefined, egg: n.kind ? undefined : G.isHeir(n.egg) ? { kinds: n.egg.kinds, want: n.egg.want } : n.egg, uid: uid(s, n.id), kin: (n.parents || []).map(id => uid(s, id)), mate: n.kind ? mateOf(s, n) : null })) };
 }
 export function cleanIsle(o) {
   const N = G.MAX * G.MAX, list = (a, lo, hi) => Array.isArray(a) && a.length === N && a.every(n => whole(n, lo, hi)); if (!o || !whole(o.size, G.START, G.MAX) || !list(o.high, 0, 1) || !list(o.wet, 0, 2) || !list(o.temp, -1, 1) || !Array.isArray(o.nests) || o.nests.length > 60) return null;
-  const s = { ...G.newGame(1), size: o.size, seed: whole(o.seed, 0, 1e9) ? o.seed : 1, isle: word(o.isle, 24), high: o.high, wet: o.wet, temp: o.temp, shows: Object.fromEntries(['lanterns', 'rainbow', 'butterflies', 'pennants', 'aurora', 'comets'].map(k => [k, o.shows?.[k] === true])), abroad: true }, ids = new Set(), take = new Set();
+  const s = { ...G.newGame(1), size: o.size, seed: whole(o.seed, 0, 1e9) ? o.seed : 1, isle: word(o.isle, 24), high: o.high, wet: o.wet, temp: o.temp, shows: Object.fromEntries(['lanterns', 'rainbow', 'butterflies', 'pennants', 'aurora', 'comets', 'signs'].map(k => [k, o.shows?.[k] === true])), elders: Object.fromEntries(Object.keys(ELDERS).filter(k => o.elders?.[k]).map(k => [k, 1])), ancient: o.ancient && Object.hasOwn(ELDERS, o.ancient.kind) ? { kind: o.ancient.kind, p: Math.min(1, Math.max(0, +o.ancient.p || 0)) * G.ELDER_WARM, ok: o.ancient.ok === true } : null, abroad: true }, ids = new Set(), take = new Set();
   for (const n of o.nests) {
     if (!n || !whole(n.id, 1, 1e8) || ids.has(n.id) || !G.inside(s, n.x, n.y) || !whole(n.x, 0, 99) || !whole(n.y, 0, 99) || take.has(n.x + ',' + n.y) || !goodId(n.uid)) return null; ids.add(n.id); take.add(n.x + ',' + n.y); const part = Math.min(1, Math.max(0, +n.p || 0));
     if (n.kind == null) { const e = n.egg, love = e && typeof e === 'object' && Array.isArray(e.kinds) && e.kinds.length < 3 && e.kinds.length && e.kinds.every(k => KINDS.includes(k)); if (!love && !EGG_TYPES.includes(e)) return null; s.nests.push({ id: n.id, x: n.x, y: n.y, kind: null, stage: 0, name: '', p: part, need: 1, uid: n.uid, egg: love ? { kinds: e.kinds, want: e.want, parents: [], genes: {} } : e }); continue; }

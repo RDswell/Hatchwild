@@ -3,6 +3,7 @@ import * as A from './art.js';
 import * as G from './sim.js';
 import * as E from './ground.js';
 import * as Keep from './keepsakes.js';
+import * as Old from './ancients.js';
 import { CREATURES, JEWELS } from './creatures.js';
 const { HW, HH } = A, TAU = Math.PI * 2;
 // What comes out when each creature shows off: colours, how it rises or falls, and whether it is bubbles
@@ -19,7 +20,7 @@ export class View {
   resize(most = this.d || 2) { this.d = Math.min(most, devicePixelRatio || 1); this.w = innerWidth; this.h = innerHeight; this.c.width = this.w * this.d; this.c.height = this.h * this.d; this.sky = this.vig = null; }
   // Fit the whole island in the space the panels leave free
   fit(s, top = 120, bottom = 170) {
-    const w = s.size * HW * 2 + 24, h = s.size * HH * 2 + 120, room = Math.max(200, this.h - top - bottom);
+    const w = s.size * HW * 2 + (Object.keys(s.elders || {}).length ? s.size * 15 + 24 : 24), h = s.size * HH * 2 + 120, room = Math.max(200, this.h - top - bottom);
     this.cam.z = Math.max(.35, Math.min(2.2, this.w / w, room / h)); this.cam.x = 0; this.cam.y = (s.size - 1) * HH - 14 + ((bottom - top) / 2) / this.cam.z;
   }
   toScreen(x, y) { const { cam: c } = this; return [(x - c.x) * c.z + this.w / 2, (y - c.y) * c.z + this.h / 2 - this.shift]; }
@@ -90,6 +91,15 @@ export class View {
     }
     const g = this.g; g.globalAlpha = .9; g.drawImage(c, x - 260 * k, y - 140 * k, 520 * k, 520 * k);
   }
+  // The Ancients, behind the rock or in front of it, and the egg of the next one
+  elders(s, t, front) {
+    const E = s.elders; if (!E || !s.ancient && !Object.keys(E).length) return; const g = this.g, T = this.calm ? 1 : t; g.save(); g.translate(0, (s.size - 1) * HH); g.scale(s.size / 10, s.size / 10);
+    const come = (k, f) => { if (!E[k]) return; const b = this.elderBorn?.kind === k ? (t - this.elderBorn.t - 1.1) / 1.8 : 1; if (b <= 0) return; if (b < 1) { g.save(); g.globalAlpha = b; const q = .8 + .2 * (1 - (1 - b) ** 3); g.translate(0, -60 * (1 - q)); g.scale(q, q); f(g, T); g.restore(); } else f(g, T); };
+    if (front) { come('turtle', Old.turtleFront); come('serpent', Old.serpentFront); }
+    else { come('roc', Old.roc); if (s.ancient) Old.greatEgg(g, s.ancient.kind, T, s.ancient.p / G.ELDER_WARM, s.ancient.ok, E.roc ? -215 : 0); come('turtle', Old.turtleBack); come('serpent', Old.serpentBack); } g.restore();
+  }
+  // Which Ancient, or its egg, is under a point beside the island
+  elderAt(s, px, py) { const [wx, wy] = this.toWorld(px, py), k = s.size / 10, x = wx / k, y = (wy - (s.size - 1) * HH) / k, near = (a, b, r) => Math.hypot(x - a, y - b) < r, E = s.elders; return s.ancient && near(E.roc ? -215 : 0, -268, 92) ? 'egg' : E.serpent && (near(262, -186, 78) || near(395, -90, 60)) ? 'serpent' : E.turtle && (near(-330, 240, 80) || y > 215 && y < 390 && Math.abs(x) < 280) ? 'turtle' : E.roc && Math.abs(x) < 300 && Math.abs(y + 318) < 100 ? 'roc' : null; }
   drawUnder(s) { // the rock the island floats on, rendered for ten tiles and scaled to fit
     const g = this.g, k = s.size / 10, rock = A.pic('rock'); if (rock) g.drawImage(rock, -325 * k, (s.size - 1) * HH + 12 - 6 * k, 650 * k, 360 * k);
   }
@@ -114,7 +124,7 @@ export class View {
   draw(s, ui, t, dt) {
     const { g, cam, d } = this; this.tickN = (this.tickN || 0) + 1; this.now = t; g.setTransform(d, 0, 0, d, 0, 0); this.drawSky(t, s.shows);
     g.save(); g.translate(this.w / 2, this.h / 2 - this.shift); g.scale(cam.z, cam.z); g.translate(-cam.x, -cam.y);
-    this.drawUnder(s); if (s.shows) Keep.behind(g, s.size, this.calm ? 0 : t, s.shows);
+    this.elders(s, t, false); this.drawUnder(s); this.elders(s, t, true); if (s.shows) Keep.behind(g, s.size, this.calm ? 0 : t, s.shows);
     const who = s.nests.filter(n => n.kind && n !== ui.place?.moving && ui.life?.of(n)).map(n => ({ n, a: ui.life.of(n) })).sort((p, q) => p.a.x + p.a.y - q.a.x - q.a.y), high = who.filter(m => m.a.fly && m.a.leg), low = who.filter(m => !high.includes(m)), all = [...who]; if (ui.place) { high.length = 0; low.length = 0; }
     const sel = ui.sel, want = sel?.kind && CREATURES[sel.kind].land, near = (a, x, y, k) => a && Math.abs(a.x - x) <= k && Math.abs(a.y - y) <= k, hide = ui.place?.moving;
     for (let k = 0; k <= s.size * 2 - 2; k++) for (let x = Math.max(0, k - s.size + 1); x <= Math.min(k, s.size - 1); x++) {
@@ -153,7 +163,9 @@ export class View {
     this.paintBits(dt);
     for (const n of s.nests) { const b = this.births?.[n.id]; if (b === undefined) continue; const q = (t - b) / 1.8; if (q > 1) { delete this.births[n.id]; continue; } const [x, y] = iso(n.x, n.y), Y = y - A.lift(G.landAt(s, n.x, n.y)) - 16, k = Math.sin(Math.min(1, q * 1.3) * Math.PI); // light bursting from a hatching egg
       g.save(); g.translate(x, Y); g.globalCompositeOperation = 'lighter'; g.globalAlpha = k * .9; const w = 170 + q * 90; g.drawImage(A.halo('#fff2c0'), -w / 2, -w / 2, w, w); g.rotate(t * .5); const ray = g.createRadialGradient(0, 0, 8, 0, 0, 125); ray.addColorStop(0, 'rgba(255,246,207,.75)'); ray.addColorStop(1, 'rgba(255,246,207,0)'); g.fillStyle = ray; g.globalAlpha = k * .7; for (let i = 0; i < 9; i++) { g.rotate(TAU / 9); g.beginPath(); g.moveTo(0, 0); g.lineTo(120, -11 - (i % 3) * 4); g.lineTo(120, 11 + (i % 2) * 6); g.fill(); } g.restore(); }
-    g.restore(); this.frame();
+    g.restore();
+    if (this.elderBorn) { const q = (t - this.elderBorn.t) / 3.4; if (q >= 1) this.elderBorn = null; else { const [x, y] = this.toScreen(0, (s.size - 1) * HH - 268 * s.size / 10), k = Math.sin(Math.min(1, q * 1.25) * Math.PI), R = Math.max(this.w, this.h) * (.5 + q); g.save(); g.setTransform(d, 0, 0, d, 0, 0); g.globalCompositeOperation = 'lighter'; g.globalAlpha = Math.max(0, k) * .28; for (const c of [Old.LOOKS[this.elderBorn.kind].color, '#fff2c0']) g.drawImage(A.halo(c), x - R, y - R, R * 2, R * 2); g.globalAlpha = Math.max(0, k) * .14; g.translate(x, y); g.rotate(t * .25); g.fillStyle = '#fff6d8'; for (let i = 0; i < 12; i++) { g.rotate(TAU / 12); g.beginPath(); g.moveTo(0, 0); g.lineTo(R, -R * .05); g.lineTo(R, R * .05); g.fill(); } g.restore(); } }
+    this.frame();
   }
   paintBits(dt) {
     const g = this.g;

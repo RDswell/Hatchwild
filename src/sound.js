@@ -51,5 +51,6 @@ const SOUNDS = {
   block: s => { s.tone(880, .3, .16, { type: 'triangle', to: 820 }); s.tone(1320, .35, .1, { at: .02 }); s.noise(.06, 3000, .25); },
   flag: (s, r, mine) => run(s, mine ? [523, 784] : [440, 330], .1, .2, .13),
   lose: s => run(s, [523, 494, 440, 392], .16, .4, .12),
+  ancient: s => { s.tone(49, 5, .34, { attack: 1.2, to: 65 }); s.tone(98, 4.6, .2, { attack: 1, type: 'triangle', to: 131, wob: 3 }); s.noise(3.4, 180, .16, { attack: 1.4, to: 900 }); run(s, [196, 262, 330, 392, 523, 659], .34, 2.4, .13); },
   won: s => { run(s, [392, 523, 659, 784, 1047, 1319], .13, .9, .16); s.tone(196, 1.6, .2, { attack: .1 }); },
 };
