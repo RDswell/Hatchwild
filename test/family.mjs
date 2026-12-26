@@ -71,3 +71,14 @@ if (process.argv[1]?.endsWith('family.mjs')) {
   { const s = mk(['fire', 2, 2]); delete s.eggs.fur; const few = G.load(G.save(s)); assert.equal(few.eggs.fur, 0); assert.ok(!few.news); for (const k of KINDS.slice(0, 8)) s.found[k] = 1; const t = G.load(G.save(s)); assert.equal(t.eggs.fur, 1); assert.equal(t.news, 'fur'); assert.equal(t.nests.length, 1); delete t.news; assert.equal(G.load(G.save(t)).eggs.fur, 1); assert.ok(!G.load(G.save(t)).news); }
   console.log('ok  furred creatures help their neighbours, and older islands get a furred egg');
 }
+
+// More of its own land than it needs never stops a creature growing, whatever it wishes for
+{
+  let n = 0; for (const kind of Object.keys(CREATURES)) for (const wish of CREATURES[kind].wishes || [undefined]) {
+    const s = G.newGame(3), m = { id: 1, kind, name: 'A', stage: 0, p: 0, x: 5, y: 5, temper: 'bold', trust: 0, petT: 0, wish }; s.size = 12; s.nests = [m];
+    for (let y = 3; y <= 7; y++) for (let x = 3; x <= 7; x++) G.prepare(s, x, y, CREATURES[kind].land);
+    for (let t = 0; t < 800 && m.stage < 2; t++) G.tick(s, 1);
+    assert.equal(m.stage, 2, kind + ' ' + wish); n++;
+  }
+  console.log(`ok  extra land never stops growing, for ${n} creatures and wishes`);
+}

@@ -89,7 +89,8 @@ Fire and frost dragons are rivals too.
 
 **Wishes:** each new creature hatches with one of its kind's two wishes, such as a quiet corner, a friend nearby, shade
 or a nest at the island's edge, and minds about it from the time it is young. So two islands with the same creatures
-still need different layouts.
+still need different layouts. A wish that isn't granted stops its Wonder, but never its growing: enough land is all that
+takes, and having more than enough never hurts.
 
 **A happy home** is enough of the right land within 2 tiles of the nest: 4 tiles for a hatchling, 6 when young and
 8 when grown. A grown creature's effect reaches one tile further than its home, so neighbours always matter.

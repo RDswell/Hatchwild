@@ -26,7 +26,7 @@ Pages, on GitHub and deploy from `main`.
 - **Grown dragons change the land** within 3 tiles. Fire warms, frost cools, water calms, forest dampens.
   Move a nest and its effect goes with it.
 - **Friends, rivals and wishes.** Friends nearby make more Wonder. Rivals nearby need more land. Feathered, hoofed and furred
-  creatures each have a wish of their own. The Book lists what you have learned.
+  creatures each have a wish of their own; until it is granted they make no Wonder, but still grow. The Book lists what you have learned.
 - **Love.** Tap a grown creature, then Date, and pick who it should meet. Sweethearts want their nests within 3 tiles.
   Content mates lay eggs, and the little ones mix both parents' colours, markings, size and nature.
 - **Friendly matches.** Tap the flag, pick three grown creatures, and give orders in secret: move, then pounce, breathe or

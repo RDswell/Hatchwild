@@ -324,11 +324,12 @@ export function tick(s, dt) {
       if (first) for (const t of EGG_TYPES) if (EGGS[t].find && met(s) === EGGS[t].find) out.push({ type: 'egg', t });
     } else {
       if (n.petT > 0) n.petT -= dt;
-      const ok = home(s, n).ok;
+      const h = home(s, n), ok = h.ok;
+      // Enough land is all it takes to grow. A wish only decides whether it is content, and so makes Wonder
+      if (h.land && n.stage < 2 && (n.p += dt * (helped(s, n, 'swift') ? 2 : 1) * spring(s, n)) >= GROW[n.stage]) { n.stage++; n.p = 0; out.push({ type: 'grow', n }); }
       if (n.ok !== undefined && n.ok !== ok) out.push({ type: ok ? 'content' : 'sulk', n });
       n.ok = ok; if (!ok) continue;
       s.wonder += pay(s, n) * dt / 60;
-      if (n.stage < 2 && (n.p += dt * (helped(s, n, 'swift') ? 2 : 1) * spring(s, n)) >= GROW[n.stage]) { n.stage++; n.p = 0; out.push({ type: 'grow', n }); }
     }
   }
   hearths(s, dt, out);
