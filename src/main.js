@@ -431,7 +431,7 @@ function happen(e) {
   if (e.type === 'gift') { sfx('buy'); say('A lost egg has drifted down to your island.', 8); } if (e.type === 'won') later(won); if (e.type === 'family') later(family); if (e.type === 'egg') setTimeout(() => later(() => newEggs(e.t)), 1800);
 }
 function petIt(n) {
-  const a = life.of(n); if (!a) return; life.stroke(a); view.fx({ type: 'heart', a }, s); sfx('purr', null); const got = G.pet(s, n), h = G.hearts(n);
+  const a = life.of(n); if (!a) return; life.stroke(a); sfx('purr', null); const got = G.pet(s, n), h = G.hearts(n); view.fx({ type: got === 2 ? 'trust' : 'pet', a }, s);
   if (got === 2) { sfx('love'); say(`${n.name} trusts you more. That is ${h} ${h === 1 ? 'heart' : 'hearts'}, so it makes more Wonder.`, 7); } if (got) keep(); sheet();
 }
 function lively(e) { // sights and sounds of what dragons are up to

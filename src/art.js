@@ -24,6 +24,14 @@ export function tile(g, land, v, flat, x, y, w = TW, h = TH) {
 const sheetsOf = {}; const made = (key, w, h, draw) => { if (sheetsOf[key]) return sheetsOf[key]; const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); return sheetsOf[key] = c; };
 // Soft round light and shadow, made once
 export const halo = color => made('halo' + color, 64, 64, g => { const l = g.createRadialGradient(32, 32, 0, 32, 32, 32); l.addColorStop(0, color); l.addColorStop(.35, color + '88'); l.addColorStop(1, color + '00'); g.fillStyle = l; g.fillRect(0, 0, 64, 64); });
+// A plump, glossy heart: lit from the upper left, with a soft shade below, a pale rim and two highlights
+export const heart = color => made('heart' + color, 96, 96, g => {
+  const p = new Path2D('M48 85C15 61 8 46 11 31C15 14 38 10 48 28C58 10 81 14 85 31C88 46 81 61 48 85Z'), hot = g.createRadialGradient(33, 30, 3, 48, 48, 50);
+  g.fillStyle = color; g.fill(p); hot.addColorStop(0, 'rgba(255,255,255,.75)'); hot.addColorStop(.35, 'rgba(255,255,255,.14)'); hot.addColorStop(.6, 'rgba(150,0,70,0)'); hot.addColorStop(1, 'rgba(140,0,84,.62)'); g.fillStyle = hot; g.fill(p);
+  g.save(); g.clip(p); const up = g.createLinearGradient(0, 60, 0, 86); up.addColorStop(0, 'rgba(255,190,150,0)'); up.addColorStop(1, 'rgba(255,190,150,.5)'); g.fillStyle = up; g.fillRect(0, 0, 96, 96); g.restore();
+  g.strokeStyle = 'rgba(255,240,246,.92)'; g.lineWidth = 3.5; g.lineJoin = 'round'; g.stroke(p);
+  g.fillStyle = 'rgba(255,255,255,.9)'; g.beginPath(); g.ellipse(28, 32, 9, 5.5, -.75, 0, Math.PI * 2); g.fill(); g.beginPath(); g.arc(20, 45, 2.8, 0, Math.PI * 2); g.fill();
+});
 // Light from the upper left, shade at the lower right, over whatever is already painted on a canvas
 export function light(g, x, y, w, h) {
   g.save(); g.globalCompositeOperation = 'source-atop'; const l = g.createLinearGradient(x + w * .22, y + h * .08, x + w * .74, y + h * .98); l.addColorStop(0, 'rgba(255,244,205,.42)'); l.addColorStop(.38, 'rgba(255,236,200,.06)'); l.addColorStop(.6, 'rgba(70,30,110,.05)'); l.addColorStop(1, 'rgba(52,22,104,.46)'); g.fillStyle = l; g.fillRect(x, y, w, h); g.restore();
