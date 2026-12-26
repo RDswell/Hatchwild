@@ -37,25 +37,27 @@ svg{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:
 <style>
 #dock{position:fixed;bottom:0;left:0;right:0;display:grid;gap:8px;padding:0 8px max(8px,env(safe-area-inset-bottom));max-width:620px;margin:0 auto;pointer-events:none}
 #dock>*{pointer-events:auto}
-#acts{display:flex;gap:8px}#acts button{flex:1;background:var(--p);display:flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap}#acts button.go{background:var(--go)}#undo{flex:0 0 48px!important;padding:0}
+#acts{display:flex;gap:8px}#acts button{flex:1 1 auto;background:var(--p);display:flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap}#acts button.go{background:var(--go)}
 #acts b{display:inline-flex;align-items:center;gap:3px;color:var(--go)}#acts .short b{color:var(--bad)}#acts b svg{width:14px;height:14px;fill:currentColor;stroke:none}
-#tools{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;background:var(--p);border-radius:16px;padding:5px}
-#tools button{display:grid;justify-items:center;gap:2px;padding:7px 0 5px;background:none;font-size:14px;border-radius:12px}#tools button[aria-pressed=true]{background:#fff;color:#38275f}
-#sheet{background:var(--p);border-radius:16px;padding:12px;display:grid;gap:10px}
-#sheet .head{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center}#sheet .head canvas{width:64px;height:64px;border-radius:12px;background:var(--p2)}
-#sheet h2{font-size:25px;overflow-wrap:anywhere}#sheet p{color:var(--dim)}#sheet p b{color:#fff}#sheet .x{width:44px;padding:0;background:none;align-self:start}
+#tools{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:4px;background:var(--p);border-radius:16px;padding:5px}
+#tools button{display:grid;justify-items:center;gap:2px;padding:7px 0 5px;background:none;font-size:14px;border-radius:12px}#tools button[aria-pressed=true]{background:#fff;color:#38275f}#tools #done{background:var(--go);color:#33210a}
+#sheet{background:var(--p);border-radius:16px;padding:10px;display:grid;gap:8px}
+#sheet .head{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;column-gap:10px;align-items:center}#sheet .bare{grid-template-columns:minmax(0,1fr) auto auto}#sheet .head canvas{width:52px;height:52px;border-radius:12px;background:var(--p2)}
+#sheet h2{font-size:24px;overflow-wrap:anywhere}#sheet p{color:var(--dim)}#sheet p b{color:#fff}#sheet .x{width:44px;padding:0;background:none;align-self:start}
 .pips{display:flex;gap:4px;align-items:center}.pips i{flex:1;max-width:30px;height:12px;border-radius:4px;background:#ffffff30}.pips i.on{background:var(--c)}
-.picks{display:flex;gap:8px}.picks button{padding:0;width:56px;height:56px;display:grid;place-items:center;border:3px solid transparent}.picks button[aria-pressed=true]{border-color:#fff}.picks canvas{width:48px;height:48px}
+.picks{display:flex;gap:6px}#sheet .picks button{flex:none;padding:0;width:50px;height:52px;display:grid;place-items:center;border:3px solid transparent}#sheet .picks button[aria-pressed=true]{border-color:#fff}.picks canvas{width:44px;height:44px}
 .dates{display:flex;gap:8px;overflow-x:auto;touch-action:pan-x;padding-bottom:4px}.dates button{flex:0 0 112px;display:grid;justify-items:center;gap:1px;padding:6px 4px 9px}.dates canvas{width:72px;height:72px}.dates span{font-weight:500;font-size:14px;color:var(--dim)}.dates b{max-width:100%;overflow:hidden;text-overflow:ellipsis}.beau b{color:#ff9fb8!important}
 #sheet .btns{display:flex;gap:8px}#sheet .btns button{flex:1}input{font:inherit;font-size:18px;color:#33210a;background:#fff;border:0;border-radius:10px;padding:8px 10px;width:100%;min-height:44px;user-select:text;-webkit-user-select:text}
 @media (min-width:900px){#sheet{max-width:440px;width:100%;justify-self:center}}
 .love{display:inline-flex;gap:2px;vertical-align:-3px}.love svg{width:19px;height:19px;stroke:#ff9fb8;stroke-width:2}.love .part{fill:#ff7fa0;stroke:none;transform-box:view-box}.love .on{fill:#ff7fa0;stroke:#ff7fa0}
-.placing #acts{display:none}
+.busy #acts,.shaping #acts,body:not(.shaping) #tools,.shaping #sheet .btns,.shaping #sheet .alt,.shaping #sheet .flip,.shaping #sheet .gemrow{display:none}
+#sheet .head .love{margin-right:3px}#sheet .head p:has(.love){white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#sheet .flip{width:44px;padding:0;background:none;align-self:start}#sheet .small{font-size:15px;padding:4px 10px;align-self:start}#sheet .one{align-items:stretch}#sheet .one .go{min-height:52px}#sheet{max-height:62dvh;overflow:auto;touch-action:pan-y}
+@media (max-height:480px){#sheet{width:min(100%,390px);justify-self:end;max-height:calc(100dvh - 72px)}}
 .watch #dock,.watch #top .row{visibility:hidden}.watch #hint{margin-top:0}
 </style>
 <div id="dock"><div id="sheet" hidden></div>
-<div id="acts"><button id="egg"></button><button id="land"></button><button id="undo" aria-label="Undo shaping"><svg viewBox="0 0 24 24"><path d="M8 5L3 10l5 5M3 10h11a6 6 0 010 12h-3"/></svg></button></div>
-<div id="tools" role="toolbar" aria-label="Shape the land"></div></div>
+<div id="acts"><button id="egg"></button><button id="land"></button><button id="shape"><svg viewBox="0 0 24 24"><path d="M3 19l6-10 4 6 2-3 6 7zM17 3v6M14 6h6"/></svg>Shape</button></div>
+<div id="tools" role="toolbar" aria-label="Shape the land"><button id="undo" aria-label="Undo shaping"><svg viewBox="0 0 24 24"><path d="M8 5L3 10l5 5M3 10h11a6 6 0 010 12h-3"/></svg>Undo</button><button id="done"><svg viewBox="0 0 24 24"><path d="M4 12l6 6L20 6"/></svg>Done</button></div></div>
 
 <style>
 #veil{position:fixed;inset:0;background:#1d1238b0;display:grid;place-items:center;padding:14px;overflow:auto;touch-action:pan-y}

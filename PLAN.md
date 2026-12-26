@@ -159,6 +159,15 @@ Three pages: **Goals**, **Creatures** and **Lands**.
 - **Family trees:** grandparents, parents, mate and little ones, including those who live far away.
 - **Always something to try:** when nothing on the island needs you, the hint names the next goal.
 
+## The screen
+
+The island comes first. On an iPhone it should fill most of the screen, whatever is open.
+
+- **One row of buttons:** Eggs, Land and Shape. Shape swaps them for the six brushes, Undo and Done.
+- **Panels are slim** and take the place of the buttons. A creature shows its name, hearts and actions, and anything that
+  is wrong; the arrow opens the rest, with its amulet.
+- **Hints step aside** after a few seconds, once the first eggs are placed. Trouble stays until it is fixed.
+
 ## The Ancients
 
 Three beings too big for any tile. They live **around** the island, and hatching the first one is the end of the story.

@@ -56,7 +56,7 @@ Pages, on GitHub and deploy from `main`.
 
 | | Touch | Mouse and keyboard |
 |---|---|---|
-| Shape land | Choose a brush, then stroke | The same; keys 1 to 7 choose |
+| Shape land | Tap Shape, choose a brush, then stroke | The same; keys 1 to 7 choose |
 | Place an egg | It starts at a good spot; drag anywhere, or tap a bright tile | The same |
 | Pet a dragon | Look, then stroke it | Look, then drag over it |
 | Feed a dragon | Tap a snack | Click a snack |
