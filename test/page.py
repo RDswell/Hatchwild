@@ -94,6 +94,13 @@ with sync_playwright() as p:
     assert page.locator('.lands canvas').count() == 12
     assert page.evaluate('document.documentElement.scrollWidth') <= page.evaluate('innerWidth')
     page.locator('#card > button.go').click()
+    # The Pet button: every press is felt, trust grows once a minute, and the panel shows it
+    page.evaluate("(() => { const n = hatchwild.s.nests.find(n => n.kind); n.trust = 0; n.petT = 0; hatchwild.pick(n); })()")
+    page.wait_for_timeout(400); assert 'Pet it to win its trust' in page.inner_text('#sheet')
+    was = page.evaluate('hatchwild.s.petted'); pet = page.get_by_role('button', name='Pet', exact=True)
+    for _ in range(5): pet.click(); page.wait_for_timeout(120)
+    assert page.evaluate('hatchwild.s.petted') == was + 5 and page.evaluate('hatchwild.s.nests.find(n => n.kind).trust') == 1
+    assert 'Loved it!' in page.inner_text('#sheet') and page.locator('.love .part').count() == 1
     # An Ancient: called, helped with one tap, hatched, and there for good
     page.evaluate('''() => { const { s, G } = hatchwild; s.size = 12; s.wonder = 3000; let id = 900; for (const kind of ['fire', 'frost', 'griffin', 'pegasus', 'phoenix', 'unicorn', 'forest', 'water', 'thunderbird', 'kitsune']) { s.found[kind] = 1; if (s.nests.some(n => n.kind === kind)) continue; const n = { id: id++, kind, name: kind, stage: 2, p: 0, x: -9, y: 0, temper: 'bold', trust: 0, petT: 0 }; s.nests.push(n); const p = G.plan(s, kind, n); if (!p) { s.nests.pop(); continue; } G.settle(s, n, p.x, p.y); } for (const kind of ['caladrius', 'baku']) s.found[kind] = 1; for (const n of s.nests) if (n.kind) n.stage = 2; }''')
     page.wait_for_timeout(5500)
