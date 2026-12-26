@@ -114,7 +114,7 @@ export class Fight {
     for (let k = 0; k <= 12; k++) {
       for (let x = Math.max(0, k - 6); x <= Math.min(k, 6); x++) {
         const y = k - x, i = y * 12 + x, land = landAt(m, x, y), [px, py] = iso(x, y), up = A.lift(land), key = x + ',' + y, n = m.nests.find(n => n.x === x && n.y === y); if (V.was[i] !== land) { if (V.was[i]) V.pop[i] = t; V.was[i] = land; }
-        const age = t - (V.pop[i] ?? -9), sq = age < .4 && !V.calm ? 1 + Math.sin(age / .4 * Math.PI) * .22 : 1; A.tile(g, land, (x * 7 + y * 13 + m.seed) % 4, A.HIGH.has(land) || !!n, px - A.OX, py - A.OY * sq + (sq - 1) * 30, A.TW, A.TH * sq); if (land === 'lake') V.water(m, x, y, px, py, up, t); if (!V.calm) V.ambient(land, px, py - up, dt, true);
+        const age = t - (V.pop[i] ?? -9), sq = age < .4 && !V.calm ? 1 + Math.sin(age / .4 * Math.PI) * .22 : 1; A.tile(g, land, (x * 7 + y * 13 + m.seed) % 4, A.HIGH.has(land) || !!n, px - A.OX, py - A.OY * sq + (sq - 1) * 30, A.TW, A.TH * sq); if (sq === 1) V.edges(m, x, y, land, (x * 7 + y * 13 + m.seed) % 4, px, py); if (land === 'lake') V.water(m, x, y, px, py, up, t); if (!V.calm) V.ambient(land, px, py - up, dt, true);
         if (way?.has(key)) V.ring(px, py, up, '#ffffffb0', '#ffffff2c', .88); if (o && o.x === x && o.y === y) V.ring(px, py, up, TINT[0], TINT[0] + '66', .9); if (foes?.has(key)) V.ring(px, py, up, '#ff5a6a', '#ff5a6a40', .92);
         if (n) { g.save(); g.translate(px, py - up); A.nest(g); A.nestFront(g); this.flag(g, n.side, t + x); g.restore(); }
       }

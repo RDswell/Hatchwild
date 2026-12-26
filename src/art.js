@@ -80,9 +80,17 @@ export function tube(g, p, r0, r1, fill, line) {
     let x = 0, y = 0, dx = 0, dy = 0; p.forEach((c, j) => { x += c[0] * q[j]; y += c[1] * q[j]; dx += c[0] * d[j]; dy += c[1] * d[j]; });
     const m = Math.hypot(dx, dy) || 1, r = r0 + (r1 - r0) * t; L.push([x - dy / m * r, y + dx / m * r]); R.unshift([x + dy / m * r, y - dx / m * r]); tip = [x, y, Math.atan2(dy, dx)];
   }
-  g.beginPath(); [...L, ...R].forEach((q, i) => i ? g.lineTo(...q) : g.moveTo(...q)); g.closePath(); if (line) { g.strokeStyle = line; g.stroke(); } g.fillStyle = fill; g.fill(); return tip;
+  g.beginPath(); [...L, ...R].forEach((q, i) => i ? g.lineTo(...q) : g.moveTo(...q)); g.closePath(); if (line) blob(g, fill, line); else { g.fillStyle = fill; g.fill(); } return tip;
 }
-export const blob = (g, fill, line) => { g.strokeStyle = line; g.stroke(); g.fillStyle = fill; g.fill(); };
+export const fine = { on: true, body: false }; // on: turned off on slow phones. body: true while a creature is being painted
+// Every part of a creature goes through here. It drops a soft shade on the parts behind it, gets a thin outline in its own
+// dark colour, and darkens gently towards its edge, so it looks round instead of cut from paper.
+export function blob(g, fill, line) {
+  const w = g.lineWidth, a = g.globalAlpha, op = g.globalCompositeOperation; g.strokeStyle = line; g.lineJoin = 'round';
+  if (fine.body) { g.globalCompositeOperation = 'source-atop'; for (const k of fine.on ? [3.4, 2.1] : [2.6]) { g.globalAlpha = a * .13; g.lineWidth = w * k; g.stroke(); } g.globalCompositeOperation = op; }
+  g.globalAlpha = a * .86; g.lineWidth = w * .74; g.stroke(); g.globalAlpha = a; g.fillStyle = fill; g.fill();
+  g.save(); g.clip(); for (const [k, q] of fine.on ? [[1.6, .085], [3.2, .05], [5.2, .04], [7.6, .028]] : [[2, .1], [5, .07]]) { g.globalAlpha = a * q; g.lineWidth = w * k; g.stroke(); } g.restore(); g.lineWidth = w; g.globalAlpha = a;
+}
 
 // A spread wing of rounded feathers, raised up and back from the shoulder at (0, 0)
 export function feathers(g, main, alt, line, bone) {
@@ -235,8 +243,19 @@ export function egg(g, o = {}) {
   g.restore();
 }
 // A creature with light on it, painted on a canvas of its own. face is 1 for right, -1 for left.
+// A bright edge on the side of the sun and a cool one opposite, found by sliding the finished picture against itself
+let spare; const slide = (c, x, y, color) => {
+  spare ||= document.createElement('canvas'); if (spare.width < c.width || spare.height < c.height) { spare.width = Math.max(spare.width, c.width); spare.height = Math.max(spare.height, c.height); }
+  const q = spare.getContext('2d'); q.globalCompositeOperation = 'source-over'; q.clearRect(0, 0, spare.width, spare.height); q.drawImage(c, 0, 0); q.globalCompositeOperation = 'destination-out'; q.drawImage(c, x, y); q.globalCompositeOperation = 'source-in'; q.fillStyle = color; q.fillRect(0, 0, spare.width, spare.height); return spare;
+};
+function rim(c, g, k) {
+  g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-atop'; const put = (x, y, color, a) => { g.globalAlpha = a; g.drawImage(slide(c, x * k, y * k, color), 0, 0, c.width, c.height, 0, 0, c.width, c.height); };
+  put(-2.6, -3, '#43208a', .24); if (fine.on) put(2.8, 2.6, '#ffdf9a', .2); put(1, .95, '#fff3d0', .46); g.restore();
+}
+// The shadow a creature throws on the ground, taken from its own shape. Small, so it comes out soft.
+export function cast(c, from) { const w = 40, h = 38; if (c.width !== w) { c.width = w; c.height = h; } const g = c.getContext('2d'); g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, w, h); g.imageSmoothingQuality = 'medium'; g.drawImage(from, 1, 1, w - 2, h - 2); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#1c0a3a'; g.fillRect(0, 0, w, h); return c; }
 export const BOX = { x: -78, y: -126, w: 156, h: 146 };
 export function lit(c, kind, stage, o, face, k) {
-  const W = Math.ceil(BOX.w * k), H = Math.ceil(BOX.h * k); if (c.width !== W || c.height !== H) { c.width = W; c.height = H; } const g = c.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, W, H); g.setTransform(k * face, 0, 0, k, -BOX.x * k, -BOX.y * k); creature(g, kind, stage, o);
-  const s = AGE[stage].s, w = 96 * s, h = 104 * s; g.setTransform(k, 0, 0, k, -BOX.x * k, -BOX.y * k); light(g, -w * .55, -h, w * 1.1, h * 1.08); return c;
+  const W = Math.ceil(BOX.w * k), H = Math.ceil(BOX.h * k); if (c.width !== W || c.height !== H) { c.width = W; c.height = H; } const g = c.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, W, H); g.setTransform(k * face, 0, 0, k, -BOX.x * k, -BOX.y * k); fine.body = true; creature(g, kind, stage, o); fine.body = false;
+  const s = AGE[stage].s, w = 96 * s, h = 104 * s; g.setTransform(k, 0, 0, k, -BOX.x * k, -BOX.y * k); light(g, -w * .55, -h, w * 1.1, h * 1.08); rim(c, g, k); return c;
 }

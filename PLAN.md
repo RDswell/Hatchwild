@@ -179,6 +179,7 @@ Each milestone ends in a playable build. It is finished when its "done when" is 
 | 0.6 (done) | Combat | Arena, secret turns, the three moves, mates' joint attack, practice against the computer | Two very different teams both win about half the time |
 | 0.7 (done) | Multiplayer combat | Room codes and links, matches between two phones, reconnecting, rematches, ribbons | Two phones finish a match, and ask for another |
 | 0.7.5 (done) | More creatures | The furred egg, kitsune, Fenrir, jackalope and baku, four new snacks | Every new creature helps its neighbours in a way no other does |
+| 0.7.6 (done) | Better looking, again | Rounded, lit creatures with real shadows, moving water with foam and reflections, lands that blend, drifting cloud shadows, stars | Creatures look as if they stand on the land, not in front of it |
 | 0.8 | Visits | Seeing a friend's island, love across islands, trading eggs | An egg hatches with parents from two islands |
 | 0.9 | The Book | A page per creature, family trees, clues to undiscovered ones, goals | A new player always knows something to try next |
 | 1.0 | Ancients | A few huge creatures, each needing the whole island to be right | Hatching one feels like finishing the game |
@@ -191,6 +192,8 @@ The same way as [Keepstone](https://github.com/RDswell/Keepstone), reusing what 
 
 - Plain JavaScript modules and one canvas. No build step, no accounts, hosted on GitHub Pages.
 - `src/sim.js`: all the rules. Never touches the page, so it runs in Node.
+- `src/ground.js`: soft borders between lands, light on water, cloud shadows, stars. Slow phones get simpler shading first,
+  then a lower resolution.
 - `src/art.js`, `src/beasts.js`, `src/furry.js`: the creatures, drawn live in code.
 - `test/love.mjs`: every pairing courts, finds a home together and raises a little one.
 - `test/page.py` opens the real page and checks that time passes and an egg hatches.

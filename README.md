@@ -3,7 +3,7 @@
 A game about hatching mythical creatures and shaping a floating island for them to live on.
 For phone and desktop browsers.
 
-**Version 0.7.5, more creatures:** twelve kinds of land and sixteen creatures, from dragons to the phoenix, unicorn and
+**Version 0.7.6:** twelve kinds of land and sixteen creatures, from dragons to the phoenix, unicorn and
 nine-tailed kitsune. They walk, fly, swim, nap and play, fall in love and raise little ones that look like both parents,
 and meet other teams for three-a-side matches, against the computer or a friend on their own phone. Visits come next: see
 [PLAN.md](PLAN.md).

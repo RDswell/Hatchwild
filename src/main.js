@@ -453,7 +453,7 @@ function pass() { // move the game on by however long it has really been
 }
 let prev = 0, lag = 16;
 function frame(ms) {
-  const dt = Math.min(.1, (ms - prev) / 1000 || 0); prev = ms; clock += dt; if (!document.hidden && dt < .1) lag += (dt * 1000 - lag) * .02; if (lag > 30 && view.d > 1.25) { view.d = Math.max(1.25, view.d - .4); if (fight) { fight.view.d = view.d; fight.size(); } else view.resize(view.d); lag = 16; } // ease off on slow phones
+  const dt = Math.min(.1, (ms - prev) / 1000 || 0); prev = ms; clock += dt; if (!document.hidden && dt < .1) lag += (dt * 1000 - lag) * .02; if (lag > 26 && A.fine.on) { A.fine.on = false; lag = 16; } else if (lag > 30 && view.d > 1.25) { view.d = Math.max(1.25, view.d - .4); if (fight) { fight.view.d = view.d; fight.size(); } else view.resize(view.d); lag = 16; } // ease off on slow phones
   pass(); if (fight) { fight.frame(clock, dt); if (clock - saved > 10) keep(); requestAnimationFrame(frame); return; }
   for (const e of life.update(s, dt)) lively(e);
   follow(dt);
