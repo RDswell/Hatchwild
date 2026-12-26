@@ -1,6 +1,7 @@
 // Draws the birds and the hoofed creatures. The furred ones are in furry.js. Dragons, and the griffin that is built like one, are in art.js.
 import { AGE, paint, marks, tube, blob, oval, leaf, shade, feathers } from './art.js';
 import { fur, FUR } from './furry.js';
+import { amulet } from './gems.js';
 const TAU = Math.PI * 2;
 
 const LOOK = {
@@ -48,6 +49,7 @@ function bird(g, kind, c, A, t, o) {
   // neck and head
   const hx = 12 + sad * 3 + (walk ? Math.cos(ph * 2) * 1.6 : 0) + (sleep ? 2 : 0), hy = -45 + breath * .6 + sad * 7 + (sleep ? 13 : 0) - (kind === 'phoenix' && !sleep ? 5 * A.neck : 0) + (fly ? 5 : 0) + (c.plump ? 2 : 0) + (1 - A.neck) * 5;
   O(); tube(g, [[7, -27], [6, (hy - 27) / 2], [hx, hy]], 9.6 * fat, 6.4, shade(g, hy, -24, c.hi, c.hi, c.mid), c.line); g.save(); g.clip(); marks(g, c, o.genes, -2, hy + 5, 22, -22 - hy); g.restore(); oval(g, 4.500, -25.500, 9 * fat, 6 * fat, shade(g, -40, -8, c.hi, c.mid, c.lo), -.4);
+  if (!sleep) amulet(g, o.gem, [-3, -33], [12, -23], [15, -35], t);
   g.save(); g.translate(hx, hy); g.scale(A.head, A.head); g.rotate(sad * .25 + (sleep ? .2 : Math.sin(t * .9) * .05)); g.lineWidth = 2.3 / Math.sqrt(A.s * A.head);
   const w = Math.sin(t * 2.2) * .08;
   if (kind === 'phoenix') for (const [a, l, f] of [[-2.55, 17, c.trim], [-2.15, 20, c.wing], [-1.75, 16, c.wing2]]) lock(g, -1, -5, a + w, l, 3, -3, f, c.line);
@@ -89,6 +91,7 @@ function horse(g, kind, c, A, t, o) {
   const nl = 15 * A.neck, hx = 21 + sad * 4 + (walk ? Math.sin(ph * 2) * 1.2 : 0) + wind * 4, hy = (sleep ? -21 : -37 - nl) + breath * .7 + sad * 11 + wind * 4 + (o.mouth ? 1.5 : 0);
   O(); tube(g, [[9, -31 + by], [12, (hy - 34 + by) / 2 - 3], [hx - 2, hy]], 9, 6, shade(g, hy, -28 + by, c.hi, c.hi, c.mid), c.line); g.save(); g.clip(); marks(g, c, o.genes, 1, hy, 26, -26 + by - hy); g.restore(); oval(g, 7, -30 + by, 8.600, 5.600, body);
   O(.8); for (let i = 0; i < 5; i++) { const k = i / 4, x = 3.500 + (hx - 9) * k - Math.sin(k * 3) * 2, y = -35 + by + (hy - 3 + 35 - by) * k; lock(g, x, y, 2.65 - k * .15 + sway * .8 + wind * .5, (kind === 'kelpie' ? 17 : 14) * (.75 + A.neck * .25), 4, kind === 'qilin' ? -5 : 5, i % 2 ? c.mane2 : c.mane, c.line); }
+  if (!sleep) amulet(g, o.gem, [5, -39], [16, -28], [20, -40], t);
   g.save(); g.translate(hx, hy); const H = .72 + A.head * .28 + (A.head - 1) * .55; g.scale(H, H); g.rotate(sad * .22 + (sleep ? .1 : Math.sin(t * .9) * .04) + (o.mouth || 0) * .06 - wind * .1); g.lineWidth = 2.3 / Math.sqrt(A.s * H);
   const antler = f => { const p = () => { g.beginPath(); g.moveTo(1, -8); g.quadraticCurveTo(-4, -14, -3, -22); g.moveTo(-2.400, -14); g.lineTo(-10, -17); g.moveTo(-3, -17.500); g.lineTo(2.500, -21); g.lineCap = 'round'; g.stroke(); }; const w = g.lineWidth; g.lineWidth = 5; g.strokeStyle = c.line; p(); g.lineWidth = 2.500; g.strokeStyle = f; p(); g.lineWidth = w; };
   if (kind === 'qilin') { g.save(); g.translate(4, 0); antler('#c9932e'); g.restore(); }

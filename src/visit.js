@@ -1,6 +1,6 @@
 // A visit on screen: your friend's island, alive, with one of your creatures along. The rules are in afar.js.
 import * as G from './sim.js';
-import { EGG_TYPES } from './creatures.js';
+import { EGG_TYPES, JEWELS } from './creatures.js';
 import { Life } from './life.js';
 import { View, iso } from './draw.js';
 import { why, fondness, uid, REST, ROOM } from './afar.js';
@@ -27,7 +27,7 @@ export class Visit {
   bring(n) { // one of yours flies in
     const s = this.isle, mid = (s.size - 1) / 2, body = { id: GUEST + n.id, kind: n.kind }, all = []; for (let y = 0; y < s.size; y++) for (let x = 0; x < s.size; x++) if (this.life.cost(s, body, x, y) && !G.nestAt(s, x, y)) all.push([Math.hypot(x - mid, y - mid), x, y]); const [, x, y] = all.sort((a, b) => a[0] - b[0])[0] || [0, 0, 0];
     if (this.guest) { this.life.all.delete(this.guest.id); s.nests = s.nests.filter(m => !m.guest); }
-    this.guest = { id: body.id, guest: true, ok: true, x, y, p: 0, kind: n.kind, stage: 2, name: n.name, temper: n.temper, genes: n.genes, ribbons: n.ribbons, trust: 0 }; s.nests.push(this.guest); this.life.update(s, 0); const a = this.life.of(this.guest); if (!a) return; a.x = 0; a.y = s.size - 1; a.z = 60; a.tired = 0; this.life.go(s, a, x, y, () => this.life.set(a, 'cheer', 1.6), { fly: true }); this.kit.sfx('voice', n.kind);
+    this.guest = { id: body.id, guest: true, ok: true, x, y, p: 0, kind: n.kind, stage: 2, name: n.name, temper: n.temper, genes: n.genes, gem: n.gem, ribbons: n.ribbons, trust: 0 }; s.nests.push(this.guest); this.life.update(s, 0); const a = this.life.of(this.guest); if (!a) return; a.x = 0; a.y = s.size - 1; a.z = 60; a.tired = 0; this.life.go(s, a, x, y, () => this.life.set(a, 'cheer', 1.6), { fly: true }); this.kit.sfx('voice', n.kind);
   }
 
   // ---- fingers ----
@@ -58,7 +58,7 @@ export class Visit {
 
   // ---- the panel ----
   panel() {
-    const { el, btn, portrait, eggPic, eggName, title, features, say3 } = this.kit, T = this.trip, kids = [], pic = (n, w = 60) => portrait(n.kind, n.stage, w, w, { genes: n.genes }), row = (...b) => el('div', { className: 'btns' }, ...b.filter(Boolean)), line = t => el('p', { textContent: t }), head = (p, b, t) => el('div', { className: 'who' }, p, el('span', {}, el('b', { textContent: b }), el('p', { textContent: t })));
+    const { el, btn, portrait, eggPic, eggName, title, features, say3 } = this.kit, T = this.trip, kids = [], pic = (n, w = 60) => portrait(n.kind, n.stage, w, w, { genes: n.genes, gem: n.gem }), row = (...b) => el('div', { className: 'btns' }, ...b.filter(Boolean)), line = t => el('p', { textContent: t }), head = (p, b, t) => el('div', { className: 'who' }, p, el('span', {}, el('b', { textContent: b }), el('p', { textContent: t })));
     if (this.news) kids.push(el('p', { className: 'news', role: 'status', textContent: this.news })); else if (this.note) kids.push(el('p', { className: 'news', role: 'status', textContent: this.note.text }));
     if (!this.isle) kids.push(line('Flying over to your friend’s island…'));
     else if (this.scene || this.plays.length) { const r = (this.scene?.res || this.plays[0]); if (!this.note) kids.push(line(`${r.n.name} is meeting ${r.them.name}…`)); }
@@ -69,7 +69,7 @@ export class Visit {
       const m = this.sel, f = features(m), me = this.me, no = me ? why(this.s, me, m) : 'nobody', rest = me && (this.waits[me.id + m.uid] || 0) > this.t, love = me ? fondness(this.s, me, m) : 0, fit = me && G.match(me, m);
       const text = { nobody: 'Once one of yours is grown, it can come along and ask for a date.', young: `${m.name} is still growing up.`, kin: `${me?.name} and ${m.name} are close family.`, taken: `${me?.name} is in love already.`, 'taken by another': `${m.name} is in love already.` }[no] || (rest ? 'They have just met. Give them half a minute.' : love >= 3 ? 'Mates. Given time, they can lay eggs again.' : love >= 1 ? `${love >= 2 ? 'Sweethearts' : 'Friends'} so far.` : fit >= 1.3 ? 'They look like a great match.' : fit >= .85 ? 'They look like a good match.' : 'This one may take patience.');
       const ask = btn(T.out ? 'Asking your friend…' : `Date with ${me?.name || 'yours'}`, () => { if (T.invite(this.me, m)) { this.kit.sfx('tap'); this.note = null; } this.panel(); }, 'go'); ask.disabled = !!no || rest || !!T.out;
-      kids.push(head(pic(m), m.name, `${title(m)}${f.length ? `, with ${say3(f)}` : ''}`), line(text), row(btn('Back', () => { this.sel = null; this.panel(); }), ask));
+      kids.push(head(pic(m), m.name, `${title(m)}${f.length ? `, with ${say3(f)}` : ''}${m.gem ? `. Wears a ${JEWELS[m.gem.kind].name.toLowerCase()} amulet` : ''}`), line(text), row(btn('Back', () => { this.sel = null; this.panel(); }), ask));
     } else {
       const eggs = !!T.theirs.egg; if (!this.note) kids.push(line(T.out ? 'Asking your friend…' : this.me ? `${this.me.name} came along. Tap one of their creatures to say hello.` : 'Tap their creatures to say hello. Once one of yours is grown, it can come along.'));
       kids.push(row(this.me && btn('Bring another', () => { this.mode = 'bring'; this.panel(); }), btn(eggs ? 'Your friend offers an egg' : 'Swap eggs', () => { this.mode = 'swap'; this.note = null; this.panel(); }, eggs ? 'go' : '')));

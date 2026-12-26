@@ -52,8 +52,27 @@ with sync_playwright() as p:
     leave.click()
     page.wait_for_selector('#card h1')
     assert 'Meanwhile' in page.inner_text('#card') and not page.evaluate('!!hatchwild.fight') and not errors, errors
-    # An island from before the furred eggs is welcomed with its first one, which hatches on land of its own
+    # A grown creature gets an amulet, its trust earns the next level, and another jewel can take its place
     page.click('#card button.go')
+    page.evaluate("(() => { const { s, G, pick } = hatchwild, n = s.nests.find(n => n.stage === 2); s.wonder = 1000; n.trust = 3; pick(n); })()")
+    page.wait_for_selector('.gemrow')
+    if shots: page.screenshot(path=shots + '/gem-sheet.png')
+    page.click('.gemrow')
+    if shots: page.screenshot(path=shots + '/gem-choose.png')
+    page.locator('.gems > div', has_text='Rose quartz').locator('button').click()
+    assert page.evaluate("JSON.stringify(hatchwild.s.nests.find(n => n.gem).gem)") == '{"kind":"rose","level":1}'
+    assert 'Needs 3 hearts' in page.inner_text('.gems .on')
+    page.evaluate("hatchwild.s.nests.find(n => n.gem).trust = 15")
+    page.click('#card > button')
+    page.wait_for_function("document.querySelector('.gemrow').innerText.includes('upgrade')")
+    page.click('.gemrow')
+    page.locator('.gems .on button').click()
+    page.locator('.gems > div', has_text='Sunstone').locator('button').click()
+    assert page.evaluate("JSON.stringify(hatchwild.s.nests.find(n => n.gem).gem)") == '{"kind":"sun","level":2}'
+    if shots: page.screenshot(path=shots + '/gem-worn.png')
+    assert page.evaluate('document.documentElement.scrollWidth') <= page.evaluate('innerWidth')
+    page.click('#card > button')
+    # An island from before the furred eggs is welcomed with its first one, which hatches on land of its own
     page.evaluate('''() => { const s = JSON.parse(JSON.stringify(hatchwild.s)); delete s.eggs.fur; s.eggs = { dragon: 0, feather: 0, hoof: 0 }; for (const k of ['fire', 'frost', 'water', 'forest', 'phoenix', 'griffin', 'unicorn', 'kelpie']) s.found[k] = 1; window.old = JSON.stringify({ at: Date.now(), s }); }''')
     old = page.evaluate('window.old')
     fresh = browser.new_context(viewport={'width': 360, 'height': 700}).new_page()
@@ -75,4 +94,4 @@ with sync_playwright() as p:
     if shots: fresh.screenshot(path=shots + '/fur-hatch.png')
     assert not errors, errors
     browser.close()
-print(f'ok  the page keeps time, and a {kind} hatches content in two taps, grown neighbours go on a date, matches run, and older islands get a furred egg')
+print(f'ok  the page keeps time, and a {kind} hatches content in two taps, grown neighbours go on a date, matches run, amulets work, and older islands get a furred egg')

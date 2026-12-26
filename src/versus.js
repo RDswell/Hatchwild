@@ -2,7 +2,7 @@
 // only orders travel. Both lock in their orders before either can see the other's. Never touches the page.
 import { KINDS, TEMPERS } from './creatures.js';
 import { cleanGenes, cleanName } from './afar.js';
-import { landAt } from './sim.js';
+import { landAt, cleanGem } from './sim.js';
 import { SIZE, TURNS, ACTS } from './battle.js';
 
 const LAST = SIZE - 1, whole = (n, lo, hi) => Number.isInteger(n) && n >= lo && n <= hi;
@@ -12,7 +12,7 @@ export function cleanTeam(t) {
   return t.map((u, i) => {
     const j = u.mate;
     return { kind: u.kind, name: cleanName(u.name, u.kind), temper: TEMPERS[u.temper] ? u.temper : 'bold', ribbons: whole(u.ribbons, 1, 1e6) ? u.ribbons : 0,
-      genes: cleanGenes(u.genes), mate: whole(j, 0, 2) && j !== i && t[j].mate === i ? j : null };
+      genes: cleanGenes(u.genes), gem: cleanGem(u.gem), mate: whole(j, 0, 2) && j !== i && t[j].mate === i ? j : null };
   });
 }
 // Orders as the other phone sees them, turned half round to fit this one

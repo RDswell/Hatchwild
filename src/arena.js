@@ -51,7 +51,7 @@ export class Fight {
     const all = this.mine().every(u => this.orders[u.id]?.done), go = this.phase === 'wait' ? Object.assign(btn('Ready'), { disabled: true }) : busy ? btn(this.fast ? 'Fast' : 'Speed up', () => { this.fast = !this.fast; this.panel(); }) : btn('Go!', () => this.go(), all ? 'go' : 'half');
     kids.push(el('div', { className: 'last' }, trio, go)); this.box.replaceChildren(top, el('div', { className: 'abot' }, ...kids));
   }
-  face(u, portrait) { const all = this.faces ||= {}; return all[u.id] ||= portrait(u.kind, 2, 44, 44, { genes: u.genes }); }
+  face(u, portrait) { const all = this.faces ||= {}; return all[u.id] ||= portrait(u.kind, 2, 44, 44, { genes: u.genes, gem: u.gem }); }
   choose(k) {
     const u = this.unit(this.sel), o = this.orders[u.id]; o.act = k; o.done = true; this.kit.sfx('tap'); if (k === 'duet') { const p = this.orders[u.mate]; p.done = true; if (p.act === 'duet') p.act = 'guard'; }
     const next = this.mine().find(v => !this.orders[v.id].done); if (next) this.sel = next.id; this.panel();

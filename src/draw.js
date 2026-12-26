@@ -2,7 +2,7 @@
 import * as A from './art.js';
 import * as G from './sim.js';
 import * as E from './ground.js';
-import { CREATURES } from './creatures.js';
+import { CREATURES, JEWELS } from './creatures.js';
 const { HW, HH } = A, TAU = Math.PI * 2;
 // What comes out when each creature shows off: colours, how it rises or falls, and whether it is bubbles
 const SHOW = {
@@ -189,12 +189,15 @@ export class View {
 
     const res = Math.min(A.fine.on ? 2.6 : 2, Math.max(.6, this.cam.z * this.d)), slot = (this.cells ||= new Map()).get(n.id) || { c: document.createElement('canvas'), n: 0 }; this.cells.set(n.id, slot);
     // Repainted every other frame while busy and every fourth while resting, taking turns, which keeps the work down
-    if (!slot.key || slot.key !== n.kind + n.stage + pose + a.face + res.toFixed(2) + (n.genes ? n.genes.coat + n.genes.wing + n.genes.mark : '') || (this.tickN + n.id) % (a.leg || a.hop || a.mouth || a.flap ? 2 : 4) === 0) { slot.key = n.kind + n.stage + pose + a.face + res.toFixed(2) + (n.genes ? n.genes.coat + n.genes.wing + n.genes.mark : ''); A.lit(slot.c, n.kind, n.stage, { genes: n.genes, t: this.calm ? 0 : t, seed: n.id, pose, step: a.leg ? a.leg.k * Math.max(1, Math.round(a.leg.d * [2, 1.4, 1][n.stage])) : 0, sad: a.sad, hop: a.hop, mouth: a.mouth, shut: a.shut, flap: a.flap }, a.face, res); A.cast(slot.dark ||= document.createElement('canvas'), slot.c); }
+    if (!slot.key || slot.key !== n.kind + n.stage + pose + a.face + res.toFixed(2) + (n.genes ? n.genes.coat + n.genes.wing + n.genes.mark : '') + (n.gem ? n.gem.kind + n.gem.level : '') || (this.tickN + n.id) % (a.leg || a.hop || a.mouth || a.flap ? 2 : 4) === 0) { slot.key = n.kind + n.stage + pose + a.face + res.toFixed(2) + (n.genes ? n.genes.coat + n.genes.wing + n.genes.mark : '') + (n.gem ? n.gem.kind + n.gem.level : ''); A.lit(slot.c, n.kind, n.stage, { genes: n.genes, gem: n.gem, t: this.calm ? 0 : t, seed: n.id, pose, step: a.leg ? a.leg.k * Math.max(1, Math.round(a.leg.d * [2, 1.4, 1][n.stage])) : 0, sad: a.sad, hop: a.hop, mouth: a.mouth, shut: a.shut, flap: a.flap }, a.face, res); A.cast(slot.dark ||= document.createElement('canvas'), slot.c); }
     const size = n.genes?.size || 1, up = Math.max(0, a.z - floor);
     if (pose !== 'swim') { // a soft pool of shade underneath, and a long shadow away from the sun
       const base = y - (a.leg ? Math.min(floor, a.z) : a.z); g.save(); g.translate(x, base); A.shadow(g, n.stage, up);
       if (this.births?.[n.id] === undefined) { const R = s.size * HW, top = -floor - HH - base, mid = top + s.size * HH; g.beginPath(); g.moveTo(-x, top); g.lineTo(R - x, mid); g.lineTo(-x, mid + s.size * HH); g.lineTo(-R - x, mid); g.closePath(); g.clip(); g.transform(1, 0, -.62, .24, up * .5, -up * .16); g.globalAlpha *= .34 * Math.max(.35, 1 - up / 130); g.drawImage(slot.dark, A.BOX.x * size, A.BOX.y * size, A.BOX.w * size, A.BOX.h * size); } g.restore();
     } else { g.save(); g.translate(x, y - a.z - 5); g.beginPath(); g.rect(-90, 0, 180, 46); g.clip(); g.scale(1, -.5); g.globalAlpha *= .19; g.drawImage(slot.c, A.BOX.x * size, (A.BOX.y + 12) * size, A.BOX.w * size, A.BOX.h * size); g.restore(); }
+    if (n.gem?.level === 3 && a.pose !== 'sleep' && this.births?.[n.id] === undefined) { // the finest amulets glow, and now and then let go of a spark
+      const w = tall * (1.75 + (this.calm ? 0 : Math.sin(t * 1.6 + n.id) * .08)) * size, c = JEWELS[n.gem.kind].color; g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha *= .3; g.drawImage(A.halo(c), x - w / 2, y - a.z - tall * .5 * size - w / 2, w, w); g.restore(); if (Math.random() < .018) this.bit({ x: x + (Math.random() - .5) * tall * .8, y: y - a.z - tall * Math.random(), vy: -9, color: c, star: 1, r: 3 + Math.random() * 2.5, life: 1.1 });
+    }
     g.save(); g.translate(x, y - a.z + (pose === 'swim' ? 7 : 0));
     if (pose === 'swim') { g.strokeStyle = '#ffffff99'; g.lineWidth = 1.5; const q = (t * .8 + n.id * .3) % 1; g.globalAlpha = 1 - q; g.beginPath(); g.ellipse(0, -7, (16 + q * 16) * [.6, .85, 1.1][n.stage], (6 + q * 6) * [.6, .85, 1.1][n.stage], 0, 0, TAU); g.stroke(); g.globalAlpha = 1; }
     const born = this.births?.[n.id], q = born === undefined ? 1 : Math.min(1, (t - born) / .7), grow = (q < 1 ? q < .35 ? 0 : 1 - Math.pow(1 - (q - .35) / .65, 3) * Math.cos((q - .35) * 9) : 1) * (n.genes?.size || 1); if (grow > 0) g.drawImage(slot.c, A.BOX.x * grow, A.BOX.y * grow, A.BOX.w * grow, A.BOX.h * grow);

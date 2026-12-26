@@ -59,6 +59,14 @@ export const CREATURES = {
   baku: { name: 'Baku', egg: 'fur', land: 'hotspring', snack: 'blossom', walks: 'water', effect: 'dream', does: 'eats bad dreams, so neighbours within 3 tiles stop minding their wishes', wishes: ['peace', 'woods'],
     friends: ['kitsune', 'qilin'], rivals: [], clue: 'Good dreams rise with the steam of a hot spring.', names: ['Dozy', 'Mochi', 'Lull', 'Nod', 'Plum', 'Reverie'] },
 };
+// Jewels for the amulets of grown creatures. text says what each level gives, given its number.
+export const JEWELS = {
+  sun: { name: 'Sunstone', color: '#ffc02e', gives: [4, 8, 14], text: n => `Makes ${n} more Wonder a minute while content.` },
+  home: { name: 'Homestone', color: '#35c987', gives: [1, 2, 3], text: n => `Needs ${n} fewer ${n === 1 ? 'tile' : 'tiles'} of its own land.` },
+  rose: { name: 'Rose quartz', color: '#ff6fa8', gives: [.5, 1, 1.5], text: n => `Dates and living close count ${n * 100}% more, and eggs come that much sooner.` },
+  pearl: { name: 'Dream pearl', color: '#cfc4ff', gives: [1, 2, 3], text: n => ['Stops minding its wish.', 'Stops minding its wish, and rivals nearby.', 'Stops minding its wish and rivals nearby, and its love never quarrels.'][n - 1] },
+  spring: { name: 'Springstone', color: '#3fbcff', gives: [.5, 1, 1.5], text: n => `Eggs and young within 3 tiles hatch and grow ${n * 100}% faster.` },
+};
 export const KINDS = Object.keys(CREATURES);
 export const FAMILY = 12; // how many different creatures, all content at once, make a full home
 export const DRAGONS = KINDS.filter(k => CREATURES[k].egg === 'dragon');

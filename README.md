@@ -3,7 +3,7 @@
 A game about hatching mythical creatures and shaping a floating island for them to live on.
 For phone and desktop browsers.
 
-**Version 0.8, visits:** twelve kinds of land and sixteen creatures, from dragons to the phoenix, unicorn and
+**Version 0.8.5, amulets:** twelve kinds of land and sixteen creatures, from dragons to the phoenix, unicorn and
 nine-tailed kitsune. They walk, fly, swim, nap and play, fall in love and raise little ones that look like both parents,
 and meet other teams for three-a-side matches, against the computer or a friend on their own phone. You can visit a friend's island
 and raise young together. See [PLAN.md](PLAN.md) for what comes next.
@@ -31,6 +31,8 @@ Pages, on GitHub and deploy from `main`.
   Content mates lay eggs, and the little ones mix both parents' colours, markings, size and nature.
 - **Friendly matches.** Tap the flag, pick three grown creatures, and give orders in secret: move, then pounce, breathe or
   guard. Each beats one of the others. Hold nests for points. First to 10 wins, and nobody gets hurt.
+- **Magic amulets.** Tap a grown creature, then **Give it a magic amulet**. Choose one of five jewels and raise it from
+  bronze to silver to gold with Wonder and trust.
 - **Play a friend.** In the match card choose **A friend** and send the link. PeerJS, a free public service, introduces the
   two phones; the match then runs directly between them. Some mobile networks block this; the same Wi-Fi works best. It
   needs the game's own address, not a page inside another page.
@@ -66,6 +68,7 @@ Pages, on GitHub and deploy from `main`.
     node test/battle.mjs
     node test/versus.mjs
     node test/afar.mjs
+    node test/amulets.mjs
     python3 test/friend.py
     python3 test/visit.py
     python3 test/page.py

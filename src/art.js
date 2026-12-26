@@ -1,4 +1,5 @@
 // Draws land, eggs and nests from the sheets that tools/bake.py renders, and creatures live, so they can move.
+import { amulet } from './gems.js';
 import { rng } from './sim.js';
 import { LAND } from './creatures.js';
 import { beast, isBeast, beastMouth, colours } from './beasts.js';
@@ -171,6 +172,7 @@ export function creature(g, kind, stage, o = {}) {
     const q = sleep ? [10, -13] : walk ? [13, -23] : [5, -31]; O(); g.lineWidth *= .8; for (const [i, a] of [[0, 2.7], [1, 2.2], [2, 1.7], [3, 1.2], [4, .7]]) { g.save(); g.translate(q[0], q[1]); g.rotate(a); g.beginPath(); g.moveTo(-2, -5); g.quadraticCurveTo(9, -5, 13, 0); g.quadraticCurveTo(9, 5, -2, 5); g.closePath(); blob(g, i % 2 ? '#f3dfbd' : c.belly, c.line); g.restore(); } oval(g, q[0] + 1, q[1] - 3, 7.5, 6, c.belly);
   } else for (let i = 0; i < 5; i++) { const k = i / 4, x = sleep ? 8 - k * 24 : walk ? hx - 7 - k * (hx + 8) : -1.6 - k * 14.6 + (1 - k) * (hx - 9) * .4, y = sleep ? -20 + k * k * 8 : walk ? (k < .4 ? hy + 5 + k * 2.5 * (-29 - hy) : -26 + (k - .4) * 5) : hy + 5 + k * (-14 - hy), s = 5.6 - Math.abs(k - .4) * 3; g.save(); g.translate(x, y); g.rotate(sleep || walk && k > .3 ? -1.9 : -2.5 + k * -.25); g.beginPath(); if (kind === 'forest') { g.moveTo(0, -3); g.quadraticCurveTo(s, -4, s * 1.8, 0); g.quadraticCurveTo(s, 4, 0, 3); } else if (kind === 'water') { g.moveTo(0, -4); g.quadraticCurveTo(s * 1.5, -5, s * 1.4, 1); g.lineTo(0, 4); } else { g.moveTo(0, -3.4); g.lineTo(s * (kind === 'frost' ? 2 : 1.6), 0); g.lineTo(0, 3.4); } g.closePath(); g.lineWidth = 1.8; blob(g, kind === 'fire' ? c.wing : kind === 'frost' ? '#8fe6f7' : c.wing, c.line); g.restore(); }
   // head
+  if (!sleep) amulet(g, o.gem, ...(walk ? [[7, -34], [20, -21], [24, -34]] : [[-4, -37], [10, -26], [13, -39]]), t);
   g.save(); g.translate(hx + 2, hy - 2); g.scale(A.head, A.head); g.rotate(sleep ? .12 : sad * .28 + Math.sin(t * .9) * .035 - (o.mouth || 0) * .12); g.lineWidth = 2.3 / Math.sqrt(A.s * A.head);
   const horn = far => {
     const f = far ? 3.5 : 0, col = far ? c.lo : c.horn; g.save(); g.translate(f, far ? -1 : 0);

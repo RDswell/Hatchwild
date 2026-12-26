@@ -119,6 +119,23 @@ natures (bold and shy, playful and proud), take patience. No pair is impossible.
 - **Goodbye:** a creature can leave to live on another island, which makes room. Its family remembers it.
 - **Across islands:** your creature can court one on a friend's island. When they become mates, both islands get an egg.
 
+## Amulets
+
+A grown creature has nothing left to grow into, and a full island has nothing left to buy. So each **grown** creature can
+wear one magic amulet: choose a jewel, then raise it from bronze to silver to gold.
+
+| Jewel | Bronze | Silver | Gold |
+|---|---|---|---|
+| Sunstone: more Wonder a minute | 4 | 8 | 14 |
+| Homestone: fewer tiles of its own land needed | 1 | 2 | 3 |
+| Rose quartz: love grows and eggs come faster | 50% | 100% | 150% |
+| Dream pearl | Forgets its wish | And nearby rivals | And its love never quarrels |
+| Springstone: eggs and young within 3 tiles grow faster | 50% | 100% | 150% |
+
+- **Cost:** 120, 300 and 700 Wonder. Silver also needs 3 hearts of trust, and gold needs 5, so care counts as much as Wonder.
+- **Changing** to another jewel costs 60 Wonder and keeps the level. If a creature leaves, all of its amulet's Wonder comes back.
+- **Fair play:** amulets can be seen in matches and on visits, but give no strength there.
+
 ## Combat
 
 Friendly matches, **three against three**, tapped from the flag at the top. Against the computer or a
@@ -194,6 +211,7 @@ Each milestone ends in a playable build. It is finished when its "done when" is 
 | 0.7.5 (done) | More creatures | The furred egg, kitsune, Fenrir, jackalope and baku, four new snacks | Every new creature helps its neighbours in a way no other does |
 | 0.7.6 (done) | Better looking, again | Rounded, lit creatures with real shadows, moving water with foam and reflections, lands that blend, drifting cloud shadows, stars | Creatures look as if they stand on the land, not in front of it |
 | 0.8 (done) | Visits | Seeing a friend's island, love across islands, trading eggs | An egg hatches with parents from two islands |
+| 0.8.5 (done) | Amulets | Five jewels in bronze, silver and gold for grown creatures | A full island still has something to save for |
 | 0.9 | The Book | A page per creature, family trees, clues to undiscovered ones, goals | A new player always knows something to try next |
 | 1.0 | Ancients | A few huge creatures, each needing the whole island to be right | Hatching one feels like finishing the game |
 
@@ -218,12 +236,14 @@ The same way as [Keepstone](https://github.com/RDswell/Keepstone), reusing what 
   loaded only to play a friend. `src/versus.js`: what the phones tell each other; never touches the page.
 - `src/afar.js`: visits: what a guest may see, love between islands, swapping eggs; never touches the page.
   `src/visit.js`: a visit on screen.
+- `src/gems.js`: draws the amulets.
 - `src/carry.js`: packs an island into a link.
 - `tools/bake.c`: a small ray marcher that renders land, eggs, nests, clouds and rock; `tools/bake.py` packs them into
   `art/`. Players need neither.
 - `test/play.mjs`: scripted players that check every creature can hatch, every set of creatures the game
   asks for can fit, nobody gets stuck without an egg, and old saves still load.
 - `test/family.mjs`: a solver that finds homes for twelve different creatures at once, whatever wishes they hatch with.
+- `test/amulets.mjs`: every jewel at every level, and that none of them helps in a match.
 - `test/afar.mjs`: 30 visits with dates and swaps while the link keeps dropping. `test/visit.py`: a whole visit between two
   real browsers.
 - `test/versus.mjs`: two pretend phones play whole matches while the link keeps dropping. `test/friend.py`: two real

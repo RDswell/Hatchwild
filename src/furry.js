@@ -1,6 +1,7 @@
 // Draws the furred creatures: kitsune, Fenrir, jackalope and baku. They share a body, and differ in head, tail and fur.
 import { AGE, marks, tube, blob, oval, shade } from './art.js';
 import { eye, lock } from './beasts.js';
+import { amulet } from './gems.js';
 const TAU = Math.PI * 2;
 
 export const FUR = {
@@ -74,6 +75,8 @@ export function fur(g, kind, c, A, t, o) {
     const q = walk ? [13, -27] : [7, -35]; g.lineWidth = 1.7; for (let i = 0; i < 6; i++) { const k = i / 5, x = q[0] - 9 + k * 19, y = q[1] + Math.sin(k * Math.PI) * 6; g.beginPath(); g.ellipse(x, y, 2.9, 2, .5 - k, 0, TAU); g.strokeStyle = c.line; g.lineWidth = 3.6; g.stroke(); g.strokeStyle = '#ffd257'; g.lineWidth = 1.7; g.stroke(); }
     for (const j of [0, 1]) { g.beginPath(); g.ellipse(q[0] + 2 + Math.sin(t * 1.7) * j, q[1] + 10 + j * 5, 1.9, 2.7, 0, 0, TAU); g.strokeStyle = c.line; g.lineWidth = 3.6; g.stroke(); g.strokeStyle = '#ffd257'; g.lineWidth = 1.7; g.stroke(); }
   }
+
+  if (!sleep) amulet(g, o.gem, ...(walk ? [[6, -33], [19, -20], [24, -32]] : [[-3, -37], [10, -24], [15, -37]]), t);
 
   // ---- head ----
   g.save(); g.translate(hx + 1, hy - 2); g.scale(A.head, A.head); g.rotate(sleep ? .14 : sad * .24 + Math.sin(t * .9) * .035 - (o.mouth || 0) * .1); g.lineWidth = 2.3 / Math.sqrt(A.s * A.head); const W = g.lineWidth, flick = Math.sin(t * .8) > .93 ? Math.sin(t * 22) * .12 : 0, droop = sad * .7 + (sleep ? .5 : 0), m = o.mouth || 0;
