@@ -185,7 +185,7 @@ export class View {
   dragon(s, n, a, t, life) {
     const g = this.g, [x, y] = iso(a.x, a.y), ok = !a.sad, tall = [46, 64, 94][n.stage] * (a.pose === 'sleep' ? .62 : a.pose === 'swim' ? .8 : 1), floor = life.ground(s, Math.round(a.x), Math.round(a.y)), wet = CREATURES[a.kind].walks === 'water' && ['lake', 'hotspring'].includes(G.landAt(s, Math.round(a.x), Math.round(a.y)));
     const [vx, vy] = this.toScreen(x, y - a.z), cz = this.cam.z; if (vx < -95 * cz || vx > this.w + 95 * cz || vy < -25 * cz || vy > this.h + 135 * cz) return;
-    const home = !a.leg && a.x === n.x && a.y === n.y, pose = wet && !home && a.pose === 'sit' ? 'swim' : a.pose;
+    const home = !n.guest && !a.leg && a.x === n.x && a.y === n.y, pose = wet && !home && a.pose === 'sit' ? 'swim' : a.pose;
 
     const res = Math.min(A.fine.on ? 2.6 : 2, Math.max(.6, this.cam.z * this.d)), slot = (this.cells ||= new Map()).get(n.id) || { c: document.createElement('canvas'), n: 0 }; this.cells.set(n.id, slot);
     // Repainted every other frame while busy and every fourth while resting, taking turns, which keeps the work down

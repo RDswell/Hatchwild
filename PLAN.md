@@ -117,7 +117,7 @@ natures (bold and shy, playful and proud), take patience. No pair is impossible.
   body colours from one side and its wings or mane from the other, with markings, size and nature from both. About 1 in 14
   is born with rare gold, moon-silver or night-dark colouring.
 - **Goodbye:** a creature can leave to live on another island, which makes room. Its family remembers it.
-- **Across islands (0.8):** your creature can court one on a friend's island. When they become mates, both islands get an egg.
+- **Across islands:** your creature can court one on a friend's island. When they become mates, both islands get an egg.
 
 ## Combat
 
@@ -160,7 +160,20 @@ grown creatures yet, three visitors make up their team. There is no chat and no 
 - **Lost connection:** the phones keep trying, then carry on from the same turn.
 - **Afterwards:** the same prizes as a Keen match, and either player can ask for another.
 
-Later you can also visit, and let creatures court. Visitors cannot change your island.
+### Visits
+
+Choose **Visit a friend** in the menu and send the link or code. Each phone then shows the other's island, alive, with one
+of your grown creatures along as a guest. You can look around but change nothing.
+
+- **Dates:** tap one of their creatures and ask. Your friend says yes or not now. A date is worth more when the two suit
+  each other, and 2 to 5 dates make mates. There are 30 seconds between dates of the same two.
+- **Eggs:** new mates lay one egg for each island, and more on later visits, at least 10 minutes apart. Each little one is
+  different, and remembers both parents. This is also a way to meet creatures you have never hatched.
+- **Faithful:** a creature with a sweetheart on either island dates nobody else. Family never dates, even across islands.
+  A couple can go back to being friends under More.
+- **Swapping eggs:** each side offers an egg or nothing. The swap happens only when both agree to exactly what is shown.
+- **Safe:** each phone changes only its own island, and checks everything that arrives. If the connection drops, both
+  carry on where they were, with no egg lost or doubled.
 
 **Moving an island:** the menu makes a link that holds the whole island. Opening it on another phone, or at another
 address, brings the island there. It never replaces an island without asking, and the replaced one is kept once as a spare.
@@ -180,7 +193,7 @@ Each milestone ends in a playable build. It is finished when its "done when" is 
 | 0.7 (done) | Multiplayer combat | Room codes and links, matches between two phones, reconnecting, rematches, ribbons | Two phones finish a match, and ask for another |
 | 0.7.5 (done) | More creatures | The furred egg, kitsune, Fenrir, jackalope and baku, four new snacks | Every new creature helps its neighbours in a way no other does |
 | 0.7.6 (done) | Better looking, again | Rounded, lit creatures with real shadows, moving water with foam and reflections, lands that blend, drifting cloud shadows, stars | Creatures look as if they stand on the land, not in front of it |
-| 0.8 | Visits | Seeing a friend's island, love across islands, trading eggs | An egg hatches with parents from two islands |
+| 0.8 (done) | Visits | Seeing a friend's island, love across islands, trading eggs | An egg hatches with parents from two islands |
 | 0.9 | The Book | A page per creature, family trees, clues to undiscovered ones, goals | A new player always knows something to try next |
 | 1.0 | Ancients | A few huge creatures, each needing the whole island to be right | Hatching one feels like finishing the game |
 
@@ -203,12 +216,16 @@ The same way as [Keepstone](https://github.com/RDswell/Keepstone), reusing what 
 - `src/battle.js`: the rules of a match and the computer player; never touches the page. `src/arena.js`: the match on screen.
 - `src/net.js`: links two phones directly with PeerJS, adapted from Keepstone. `lib/` holds PeerJS, the one outside library,
   loaded only to play a friend. `src/versus.js`: what the phones tell each other; never touches the page.
+- `src/afar.js`: visits: what a guest may see, love between islands, swapping eggs; never touches the page.
+  `src/visit.js`: a visit on screen.
 - `src/carry.js`: packs an island into a link.
 - `tools/bake.c`: a small ray marcher that renders land, eggs, nests, clouds and rock; `tools/bake.py` packs them into
   `art/`. Players need neither.
 - `test/play.mjs`: scripted players that check every creature can hatch, every set of creatures the game
   asks for can fit, nobody gets stuck without an egg, and old saves still load.
 - `test/family.mjs`: a solver that finds homes for twelve different creatures at once, whatever wishes they hatch with.
+- `test/afar.mjs`: 30 visits with dates and swaps while the link keeps dropping. `test/visit.py`: a whole visit between two
+  real browsers.
 - `test/versus.mjs`: two pretend phones play whole matches while the link keeps dropping. `test/friend.py`: two real
   browsers do the same, tapping the real buttons.
 - `test/battle.mjs`: hundreds of matches between scripted teams, to catch any creature, couple or move that wins too

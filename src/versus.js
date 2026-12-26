@@ -1,6 +1,7 @@
 // What two phones say to each other during a match. Each runs the same rules with its own team as the first side, so
 // only orders travel. Both lock in their orders before either can see the other's. Never touches the page.
-import { CREATURES, KINDS, MARKS, RARE, TEMPERS } from './creatures.js';
+import { KINDS, TEMPERS } from './creatures.js';
+import { cleanGenes, cleanName } from './afar.js';
 import { landAt } from './sim.js';
 import { SIZE, TURNS, ACTS } from './battle.js';
 
@@ -8,11 +9,10 @@ const LAST = SIZE - 1, whole = (n, lo, hi) => Number.isInteger(n) && n >= lo && 
 // The other phone's team, checked: strength comes from this phone's own tables, never from the message
 export function cleanTeam(t) {
   if (!Array.isArray(t) || t.length !== 3 || !t.every(u => u && KINDS.includes(u.kind))) return null;
-  const skin = c => KINDS.includes(c) || RARE.includes(c);
   return t.map((u, i) => {
-    const g = u.genes, fine = g && skin(g.coat) && skin(g.wing) && MARKS.includes(g.mark), j = u.mate;
-    return { kind: u.kind, name: String(u.name ?? '').replace(/\s+/g, ' ').trim().slice(0, 14) || CREATURES[u.kind].names[0], temper: TEMPERS[u.temper] ? u.temper : 'bold', ribbons: whole(u.ribbons, 1, 1e6) ? u.ribbons : 0,
-      genes: fine ? { coat: g.coat, wing: g.wing, mark: g.mark, size: Math.min(1.2, Math.max(.8, +g.size || 1)) } : undefined, mate: whole(j, 0, 2) && j !== i && t[j].mate === i ? j : null };
+    const j = u.mate;
+    return { kind: u.kind, name: cleanName(u.name, u.kind), temper: TEMPERS[u.temper] ? u.temper : 'bold', ribbons: whole(u.ribbons, 1, 1e6) ? u.ribbons : 0,
+      genes: cleanGenes(u.genes), mate: whole(j, 0, 2) && j !== i && t[j].mate === i ? j : null };
   });
 }
 // Orders as the other phone sees them, turned half round to fit this one
@@ -55,23 +55,24 @@ export class Duel { // on: { ready(turn), turn(turn, orders), odd() }
 }
 
 // An evening with a friend: the link, both teams, and as many matches as you both like
-export class Friend { // on: { code, start(team, seed), wants, ready, turn, lost, back, left, odd, fail }
-  constructor(Link, team, on) {
-    this.on = on; this.team = team; this.round = 0; this.hello = {}; this.duels = {}; this.begun = -1;
+export class Friend { // mode: 'match' or 'visit', chosen by the host. on: { code, start(team, seed), visit, trip(message), wants, ready, turn, lost, back, left, odd, fail }
+  constructor(Link, team, on, mode = 'match') {
+    this.on = on; this.mode = mode; this.team = team; this.round = 0; this.hello = {}; this.duels = {}; this.begun = -1;
     this.link = new Link({ code: c => on.code(c), open: () => { this.met = true; this.greet(); }, message: m => this.hear(m), lost: () => on.lost(), back: () => { this.greet(); this.duels[this.round - 1]?.again(); this.duels[this.round]?.again(); on.back(); }, fail: w => on.fail(w) });
   }
   host() { this.seat = 0; this.link.host(); } join(code) { this.seat = 1; this.link.join(code); }
-  greet() { this.seed ??= Math.floor(Math.random() * 1e9); this.link.send({ r: this.round, team: this.team, seed: this.seed }); this.start(); }
+  greet() { this.seed ??= Math.floor(Math.random() * 1e9); this.link.send({ r: this.round, team: this.team, seed: this.seed, mode: this.mode }); this.start(); }
   again() { this.round++; this.seed = null; this.greet(); }
   start() {
-    const h = this.hello[this.round]; if (!h || !this.met || this.begun === this.round) return; this.begun = this.round; const r = this.round;
+    const h = this.hello[this.round]; if (!h || !this.met || this.begun === this.round) return; this.begun = this.round; const r = this.round; if (this.mode === 'visit') return this.on.visit();
     this.duel = this.duels[r] = new Duel(this.seat, m => this.link.send({ r, ...m }), { ready: t => this.on.ready(t), turn: (t, o) => r === this.round && this.on.turn(t, o), odd: () => r === this.round && this.on.odd() });
     this.on.start(h.team, this.seat ? h.seed : this.seed);
   }
   hear(m) {
     if (m.bye) { this.link.close(); return this.on.left(); }
+    if (m.v) return this.mode === 'visit' && this.begun >= 0 ? this.on.trip(m.v) : undefined;
     if (!whole(m.r, 0, 1e6)) return;
-    if (m.team) { const team = cleanTeam(m.team); if (!team || !whole(m.seed, 0, 1e9)) return this.on.odd(); if (this.hello[m.r]) return; this.hello[m.r] = { team, seed: m.seed }; if (m.r > this.round) this.on.wants(); return this.start(); }
+    if (m.team) { const team = cleanTeam(m.team); if (!team || !whole(m.seed, 0, 1e9)) return this.on.odd(); if (this.hello[m.r]) return; if (this.seat) this.mode = m.mode === 'visit' ? 'visit' : 'match'; this.hello[m.r] = { team, seed: m.seed }; if (m.r > this.round) this.on.wants(); return this.start(); }
     this.duels[m.r]?.hear(m);
   }
   leave() { this.link.send({ bye: 1 }); this.link.close(); }

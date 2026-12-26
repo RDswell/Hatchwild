@@ -1,6 +1,6 @@
 // Links two phones directly. A free public service (PeerJS) introduces them by room code; the match itself goes from phone to phone.
 const ABC = 'BCDFGHJKLMNPQRSTVWXZ', PRE = 'hatchwild-v1-';
-export const VERSION = 2; // raise this whenever the match rules change, so an old page never plays a new one
+export const VERSION = 3; // raise this whenever the match rules change, so an old page never plays a new one
 export const cleanCode = t => (t || '').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 5);
 export const goodCode = c => c.length === 5 && [...c].every(l => ABC.includes(l));
 const newCode = () => Array.from(crypto.getRandomValues(new Uint32Array(5)), n => ABC[n % 20]).join('');

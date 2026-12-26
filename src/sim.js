@@ -21,7 +21,7 @@ export const inside = (s, x, y) => x >= 0 && y >= 0 && x < s.size && y < s.size;
 export function rng(seed) { let a = seed >>> 0; return () => { a = a + 0x6d2b79f5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 
 export function newGame(seed = 1) {
-  const s = { v: 1, seed, size: START, high: [], wet: [], temp: [], nests: [], eggs: { dragon: 1, feather: 0, hoof: 0, fur: 0 }, wonder: 10, laid: 0, nextId: 1, found: {}, free: 0, time: 0, won: false, family: false, snacks: [], snackT: 0, snackN: 0, petted: 0, ate: 0, bonds: [], heir: [], gone: {}, dates: 0, matches: 0, wins: 0 };
+  const s = { v: 1, seed, size: START, high: [], wet: [], temp: [], nests: [], eggs: { dragon: 1, feather: 0, hoof: 0, fur: 0 }, wonder: 10, laid: 0, nextId: 1, found: {}, free: 0, time: 0, won: false, family: false, snacks: [], snackT: 0, snackN: 0, petted: 0, ate: 0, bonds: [], pals: [], heir: [], gone: {}, dates: 0, matches: 0, wins: 0 };
   const r = rng(seed);
   for (let i = 0; i < MAX * MAX; i++) { s.high.push(0); s.wet.push(r() < .72 ? 1 : 0); s.temp.push(0); }
   // A little hill to warm and a pond to look at, so the first minute has something to touch
@@ -32,12 +32,12 @@ export function newGame(seed = 1) {
 
 const reaches = (n, x, y) => Math.abs(n.x - x) <= SWAY && Math.abs(n.y - y) <= SWAY;
 const grown = n => n.kind && n.stage === 2;
-export const nestAt = (s, x, y) => s.nests.find(n => n.x === x && n.y === y);
+export const nestAt = (s, x, y) => s.nests.find(n => n.x === x && n.y === y && !n.guest); // guests on a visit have no nest
 
 // What the land is really like: how the player shaped it, plus what grown creatures do to it
 export function feel(s, x, y) {
   const i = at(x, y), by = []; let t = s.temp[i], w = s.wet[i], calm = 0, rain = 0, damp = false, guard = false;
-  for (const n of s.nests) if (grown(n) && reaches(n, x, y)) {
+  for (const n of s.nests) if (grown(n) && !n.guest && reaches(n, x, y)) {
     const e = CREATURES[n.kind].effect;
     if (e === 'warm') t++; else if (e === 'cool') t--; else if (e === 'calm') calm++; else if (e === 'damp') damp = true; else if (e === 'rain') rain++; else if (e === 'dry') rain--; else if (e === 'guard') guard = true; else continue;
     by.push(n);
@@ -196,7 +196,9 @@ const bondFor = (s, a, b) => { let l = bond(s, a, b); if (!l) s.bonds.push(l = {
 export const romance = (s, n) => s.bonds.find(l => l.level >= 2 && (l.a === n.id || l.b === n.id)) || null;
 export function partner(s, n) { const l = romance(s, n); return l && s.nests.find(m => m.id === (l.a === n.id ? l.b : l.a)) || null; }
 function couple(s, a, b) { const l = s.bonds.length && bond(s, a, b); return !!l && l.level >= 2; }
-const inLove = (s, n) => { const l = romance(s, n); return !!l && l.level === 3 && !l.quarrel; };
+// A sweetheart or mate who lives on another island
+export const afar = (s, n) => s.pals?.find(p => p.id === n.id && p.level >= 2) || null;
+const inLove = (s, n) => { const l = romance(s, n); return !!l && l.level === 3 && !l.quarrel || afar(s, n)?.level === 3; };
 const elders = (s, n) => (n.parents || []).flatMap(id => [id, ...(s.nests.find(m => m.id === id)?.parents || s.gone[id]?.parents || [])]);
 export function kin(s, a, b) { const p = a.parents || [], q = b.parents || []; return elders(s, a).includes(b.id) || elders(s, b).includes(a.id) || p.some(id => q.includes(id)); }
 // How well two suit each other: some take longer, but no pair is impossible
@@ -207,7 +209,7 @@ export function match(a, b) {
 const charm = (s, a, b) => helped(s, a, 'charm') || helped(s, b, 'charm') ? 2 : 1;
 // Why these two can't go on a date just now, or '' if they can
 export function noDate(s, a, b) {
-  if (a === b || !a.kind || !b.kind) return 'nobody'; if (!grown(a) || !grown(b)) return 'young'; if (kin(s, a, b)) return 'kin'; const p = partner(s, a), q = partner(s, b); if (p && p !== b) return 'taken'; if (q && q !== a) return 'taken by another';
+  if (a === b || !a.kind || !b.kind) return 'nobody'; if (!grown(a) || !grown(b)) return 'young'; if (kin(s, a, b)) return 'kin'; const p = partner(s, a), q = partner(s, b); if (p && p !== b) return 'taken'; if (q && q !== a) return 'taken by another'; if (afar(s, a)) return 'taken'; if (afar(s, b)) return 'taken by another';
   if (!room(s, a).land || !room(s, b).land) return 'unhappy'; // a missing wish is no reason to stay in
   return (bond(s, a, b)?.wait || 0) > 0 ? 'soon' : '';
 }
@@ -242,7 +244,7 @@ function hearths(s, dt, out) {
   }
 }
 // A creature leaves to live on another island. Its family remembers it.
-export function goodbye(s, n) { if (!n.kind) return false; s.gone[n.id] = { name: n.name, kind: n.kind, parents: n.parents || [] }; s.nests = s.nests.filter(m => m !== n); s.bonds = s.bonds.filter(l => l.a !== n.id && l.b !== n.id); s.wonder += GOODBYE; return true; }
+export function goodbye(s, n) { if (!n.kind) return false; s.gone[n.id] = { name: n.name, kind: n.kind, parents: n.parents || [] }; s.nests = s.nests.filter(m => m !== n); s.bonds = s.bonds.filter(l => l.a !== n.id && l.b !== n.id); s.pals = s.pals.filter(p => p.id !== n.id); s.wonder += GOODBYE; return true; }
 export const nameOf = (s, id) => s.nests.find(n => n.id === id)?.name || s.gone[id]?.name || 'someone';
 export const children = (s, n) => s.nests.filter(m => m.kind && m.parents?.includes(n.id));
 
@@ -264,7 +266,7 @@ export function tick(s, dt) {
     if (!n.kind) {
       const k = preview(s, n.x, n.y, n.egg).kind; n.asleep = !k; if (!k) continue;
       if ((n.p += dt * (helped(s, n, 'herald') ? 2 : 1)) < n.need) continue;
-      const names = CREATURES[k].names; let i = 0; while (i < names.length && s.nests.some(m => m.name === names[i])) i++;
+      const names = CREATURES[k].names; let i = 0; while (i < names.length && (s.nests.some(m => m.name === names[i]) || Object.values(s.gone).some(m => m.name === names[i]))) i++;
       n.trust = 0; n.petT = 0; n.name = names[i] || names[n.id % names.length] + ' ' + n.id; n.kind = k; n.stage = 0; n.p = 0; delete n.need; delete n.asleep; 
       { const e = n.egg, r = rng(s.seed * 29 + n.id * 3 + 1); if (isHeir(e)) { n.parents = e.parents; n.genes = e.genes; n.temper = e.temper; } else { n.genes = wild(k, r); n.temper = nature(r); } delete n.egg; }
       const w = CREATURES[k].wishes; if (w) n.wish = w[Math.floor(rng(s.seed * 17 + n.id)() * w.length)];
@@ -309,6 +311,7 @@ export function load(text) {
   const goodEgg = e => isHeir(e) ? Array.isArray(e.kinds) && e.kinds.length && e.kinds.every(k => CREATURES[k]) && Array.isArray(e.parents) && !!e.genes : !!EGGS[e], alive = id => s.nests.some(n => n.id === id && n.kind);
   s.heir = Array.isArray(s.heir) ? s.heir.filter(e => isHeir(e) && goodEgg(e)) : []; s.gone = s.gone && typeof s.gone === 'object' ? s.gone : {}; s.bonds = Array.isArray(s.bonds) ? s.bonds.filter(l => l && alive(l.a) && alive(l.b) && Number.isFinite(l.love)) : []; for (const k of ['dates', 'matches', 'wins']) if (!Number.isFinite(s[k])) s[k] = 0;
   for (const n of s.nests) { if (!n.kind && !goodEgg(n.egg)) n.egg = 'dragon'; if (n.kind && !TEMPERS[n.temper]) n.temper = nature(rng(s.seed * 29 + n.id * 3 + 1)); if (n.genes && !(CREATURES[n.genes.coat] || RARE.includes(n.genes.coat))) delete n.genes; if (n.wish && !GRANT[n.wish]) delete n.wish; }
+  s.pals = Array.isArray(s.pals) ? s.pals.filter(p => p && alive(p.id) && typeof p.uid === 'string' && CREATURES[p.kind] && Number.isFinite(p.love) && p.level >= 0 && p.level <= 3) : []; for (const p of s.pals) if (!Number.isFinite(p.laid)) p.laid = -1e9; // since 0.8
   s.snacks = Array.isArray(s.snacks) ? s.snacks.filter(k => k && SNACKS[k.kind] && inside(s, k.x, k.y)) : []; for (const k of ['snackT', 'snackN', 'petted', 'ate']) if (!Number.isFinite(s[k])) s[k] = 0;
   return s;
 }

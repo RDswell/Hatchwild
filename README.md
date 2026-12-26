@@ -3,10 +3,10 @@
 A game about hatching mythical creatures and shaping a floating island for them to live on.
 For phone and desktop browsers.
 
-**Version 0.7.6:** twelve kinds of land and sixteen creatures, from dragons to the phoenix, unicorn and
+**Version 0.8, visits:** twelve kinds of land and sixteen creatures, from dragons to the phoenix, unicorn and
 nine-tailed kitsune. They walk, fly, swim, nap and play, fall in love and raise little ones that look like both parents,
-and meet other teams for three-a-side matches, against the computer or a friend on their own phone. Visits come next: see
-[PLAN.md](PLAN.md).
+and meet other teams for three-a-side matches, against the computer or a friend on their own phone. You can visit a friend's island
+and raise young together. See [PLAN.md](PLAN.md) for what comes next.
 
 ## Play
 
@@ -34,6 +34,8 @@ Pages, on GitHub and deploy from `main`.
 - **Play a friend.** In the match card choose **A friend** and send the link. PeerJS, a free public service, introduces the
   two phones; the match then runs directly between them. Some mobile networks block this; the same Wi-Fi works best. It
   needs the game's own address, not a page inside another page.
+- **Visit a friend.** Choose it in the menu and send the link. See each other's islands, let your creatures fall in love, and
+  swap eggs. Nothing on your island changes unless you say yes.
 - **Move your island** to another phone with the link in the menu.
 - **Fix its home** appears when someone is unhappy, and does what the land allows without upsetting others.
 - **Content creatures make Wonder,** which buys eggs and more land. Unhappy ones sulk until you fix their home.
@@ -63,7 +65,9 @@ Pages, on GitHub and deploy from `main`.
     node test/love.mjs
     node test/battle.mjs
     node test/versus.mjs
+    node test/afar.mjs
     python3 test/friend.py
+    python3 test/visit.py
     python3 test/page.py
 
 Scripted players try every corner layout and hatching order, checking that the four dragons can always share the first

@@ -6,6 +6,8 @@ import { Life, doing } from './life.js';
 import { Fight } from './arena.js';
 import { rivals, LEVELS as SKILL } from './battle.js';
 import { Friend, sum } from './versus.js';
+import { Trip, isle } from './afar.js';
+import { Visit } from './visit.js';
 import { Link, cleanCode, goodCode } from './net.js';
 import { pack, unpack } from './carry.js';
 import { Sound } from './sound.js';
@@ -76,10 +78,10 @@ function bondNews(e) {
   later(() => show(pair(a, b), el('h1', { textContent: level === 2 ? 'Sweethearts' : 'Mates' }), el('p', { textContent: level === 2 ? `${a.name} and ${b.name} have fallen in love. They would like their nests within ${G.NEAR} tiles of each other.` : `${a.name} and ${b.name} are mates. If they are content and close, they will soon lay an egg.` }), near ? el('p', { textContent: level === 2 ? 'They already live close, and need less land that way.' : 'Their little one will take after them both.' }) : closer, btn('Lovely', hide, near ? 'go' : '')));
 }
 function more(n) {
-  const c = CREATURES[n.kind], f = features(n), kids = G.children(s, n), mate = G.partner(s, n); let sure = false, sure2 = false;
+  const c = CREATURES[n.kind], f = features(n), kids = G.children(s, n), mate = G.partner(s, n) || G.afar(s, n); let sure = false, sure2 = false;
   show(portrait(n.kind, n.stage, 130, 130, { genes: n.genes }), el('h1', { textContent: n.name }), el('p', { textContent: `${n.stage === 2 ? 'It' : 'Once grown, it'} ${c.does}. Loves ${plural(SNACKS[c.snack])}.` }), f.length ? el('p', { textContent: `Has ${say3(f)}.` }) : null, n.ribbons ? el('p', { textContent: `Has won ${n.ribbons} ${n.ribbons === 1 ? 'ribbon' : 'ribbons'} in friendly matches.` }) : null,
     n.parents ? el('p', { textContent: `Child of ${n.parents.map(id => G.nameOf(s, id)).join(' and ')}.` }) : null, kids.length ? el('p', { textContent: `Parent of ${say3(kids.map(k => k.name))}.` }) : null,
-    btn('Rename', () => { hide(); sel = n; naming = true; sheet(true); }), mate ? btn(`Stay friends with ${mate.name}`, b => { if (!sure) { sure = true; b.textContent = 'Tap again: they will no longer be a couple'; return; } G.part(s, n, mate); keep(); hide(); pick(n); }) : null,
+    btn('Rename', () => { hide(); sel = n; naming = true; sheet(true); }), mate ? btn(`Stay friends with ${mate.name}`, b => { if (!sure) { sure = true; b.textContent = 'Tap again: they will no longer be a couple'; return; } if (mate.uid) { mate.level = 1; mate.love = 1; } else G.part(s, n, mate); keep(); hide(); pick(n); }) : null,
     btn('Say goodbye', b => { if (!sure2) { sure2 = true; b.textContent = `Tap again: ${n.name} leaves for good, with ${G.GOODBYE} Wonder as thanks`; return; } const a = life.of(n); if (a) view.burst(a.x, a.y, A.glow(n.kind), 30, 40); G.goodbye(s, n); sfx('flap'); clearSel(); keep(); hide(); say(`${n.name} has set off to live on another island.`, 6); }), btn('Close', hide, 'go'));
   $('card').querySelector('canvas').className = 'mid';
 }
@@ -113,7 +115,7 @@ function book() {
   show(el('h1', { textContent: 'Book of creatures' }), el('p', { textContent: 'Friends within 4 tiles of each other make more Wonder. Rivals within 3 tiles need 2 more tiles of land.' }), ...EGG_TYPES.flatMap(t => [el('h2', { textContent: `${EGGS[t].name}s` }), el('div', { className: 'book' }, ...cards(t))]), el('h2', { textContent: 'Kinds of land' }), grid, btn('Close', hide, 'go'));
 }
 // ---- friendly matches ----
-const kit = { el, btn, portrait, sfx: (...a) => sfx(...a), svg: p => `<svg viewBox="0 0 24 24">${p}</svg>`, get seen() { return s.matches > 0 || this.done; }, set seen(v) { this.done = v; } };
+const kit = { el, btn, portrait, sfx: (...a) => sfx(...a), eggPic, eggName, title, features, say3, svg: p => `<svg viewBox="0 0 24 24">${p}</svg>`, get seen() { return s.matches > 0 || this.done; }, set seen(v) { this.done = v; } };
 // Phones can only reach each other from the game's own address, not from inside another page
 const HOME = 'https://rdswell.github.io/Hatchwild/', framed = window.top !== window, base = framed ? HOME : location.origin + location.pathname;
 const PALS = SKILL.length; // the choice after the three computer levels: a friend
@@ -125,7 +127,7 @@ function crewPicker(draw) {
   return [l.length ? el('h2', { textContent: 'Pick up to three' }) : null, l.length ? el('div', { className: 'crew' }, ...l.map(n => { const b = btn('', () => { if (crew.includes(n.id)) crew = crew.filter(i => i !== n.id); else { if (crew.length === 3) crew.shift(); crew.push(n.id); } sfx('tap'); draw(); }); b.append(portrait(n.kind, 2, 62, 62, { genes: n.genes }), el('b', { textContent: n.name })); b.setAttribute('aria-pressed', crew.includes(n.id)); return b; })) : null, el('p', { textContent: line })];
 }
 function matchCard() {
-  const foe = rivals(s.seed * 97 + s.matches * 13 + 5); if (!grownUps().length) return say('Once a creature is grown, you can play friendly matches.'); muster();
+  purpose = 'match'; const foe = rivals(s.seed * 97 + s.matches * 13 + 5); if (!grownUps().length) return say('Once a creature is grown, you can play friendly matches.'); muster();
   const draw = () => {
     const pal = skill === PALS, seg = el('div', { className: 'seg' }, ...[...SKILL.map(l => l.name), 'A friend'].map((name, i) => { const b = btn(name, () => { skill = i; draw(); }); b.setAttribute('aria-pressed', i === skill); return b; }));
     const top = [el('h1', { textContent: 'Friendly match' }), pal ? null : el('div', { className: 'foe' }, ...foe.team.map(u => portrait(u.kind, 2, 86, 86))), el('p', { textContent: pal ? 'Play against a friend, each on your own phone. Nobody gets hurt, and the tired ones take a nap.' : `${foe.keeper} has come to play. Nobody gets hurt, and the tired ones take a nap.` }), seg];
@@ -141,32 +143,46 @@ function lineup() { // your chosen three, with visitors in any empty places
 }
 // ---- playing a friend ----
 function part() { if (!friend) return; const f = friend; friend = null; f.leave(); }
-const WHY = { code: 'No friend is waiting with that code. Check it, or ask for a new one.', full: 'That match already has two players.', version: 'One of you has an older version of the game. Reload the page on both phones, then try again.', reach: 'The two phones couldn’t reach each other. Try with both on the same Wi-Fi.', service: 'The service that introduces the phones can’t be reached. Check your connection and try again.' };
-function snag(why) { friend = null; if (fight) { fight.close(); queue.push(endFight()); } show(el('h1', { textContent: 'No match yet' }), el('p', { textContent: WHY[why] || WHY.reach }), btn('Try again', () => { skill = PALS; if (grownUps().length) matchCard(); else joinCard(''); }, 'go'), btn('Back to the island', hide)); }
+let purpose = 'match'; // what we meet a friend for: a match or a visit
+const WHY = { code: 'No friend is waiting with that code. Check it, or ask for a new one.', full: 'Someone else has already joined with that code.', version: 'One of you has an older version of the game. Reload the page on both phones, then try again.', reach: 'The two phones couldn’t reach each other. Try with both on the same Wi-Fi.', service: 'The service that introduces the phones can’t be reached. Check your connection and try again.' };
+function snag(why) { friend = null; if (fight) { fight.close(); queue.push(endFight()); } show(el('h1', { textContent: 'Not connected' }), el('p', { textContent: WHY[why] || WHY.reach }), btn('Try again', () => { if (purpose === 'visit') return visitCard(); skill = PALS; if (grownUps().length) matchCard(); else joinCard(''); }, 'go'), btn('Back to the island', hide)); }
 function meet(waiting) {
-  part(); const ids = [...crew], team = lineup(); let me; const now = f => (...a) => { if (friend === me) f(...a); };
+  part(); muster(); const ids = [...crew], team = lineup(); let me, trip; const now = f => (...a) => { if (friend === me) f(...a); };
   me = friend = new Friend(Link, team, { code: now(waiting), start: now((theirs, seed) => { sfx('won'); startMatch({ keeper: 'Friend', team: theirs }, { team, ids, seed }); }), fail: now(snag),
-    ready: now(t => fight?.ready(t)), turn: now((t, o) => fight?.theirs(t, o)), lost: now(() => fight?.tell('Connection lost. Trying again…')), back: now(() => fight?.tell(null)),
+    visit: now(() => { sfx('won'); trip = new Trip(s, me.seat, v => me.link.send({ v }), { isle: () => fight?.arrive?.(), asked: () => fight?.asked?.(), answered: x => { keep(); fight?.answered?.(x); }, courted: x => { keep(); fight?.play?.(x); }, swap: () => fight?.panel(), swapped: (a, b) => { keep(); fight?.swapped?.(a, b); } }); startVisit(trip); trip.begin(); }), trip: now(m => trip?.hear(m)),
+    ready: now(t => fight?.ready(t)), turn: now((t, o) => fight?.theirs(t, o)), lost: now(() => fight?.tell('Connection lost. Trying again…')), back: now(() => { trip?.again(); fight?.tell(null); }),
     wants: now(() => { me.keen = true; me.note?.('Your friend wants to play again.'); }),
-    left: now(() => { friend = null; if (fight && !fight.m.over) stopMatch('Your friend has left the match.'); else me.note?.('Your friend has gone home.', true); }),
-    odd: now(() => { part(); if (fight) stopMatch('The two phones no longer agree, so this match doesn’t count. Reload the page on both, then try again.'); else snag('version'); }) });
+    left: now(() => { friend = null; if (fight?.visiting) endVisit('Your friend has gone home.'); else if (fight && !fight.m.over) stopMatch('Your friend has left the match.'); else me.note?.('Your friend has gone home.', true); }),
+    odd: now(() => { part(); if (fight?.visiting) endVisit('Something went wrong with the visit. Reload the page on both phones, then try again.'); else if (fight) stopMatch('The two phones no longer agree, so this match doesn’t count. Reload the page on both, then try again.'); else snag('version'); }) }, purpose);
   return me;
 }
 function invite() {
+  const visit = purpose === 'visit';
   sfx('buy'); show(el('h1', { textContent: 'Invite a friend' }), el('p', { textContent: 'Getting a code…' }), btn('Cancel', hide));
   meet(code => {
-    const link = base + '#play=' + code, note = el('p', { textContent: 'Waiting for your friend. Keep this page open.', role: 'status' });
+    const link = base + (visit ? '#visit=' : '#play=') + code, note = el('p', { textContent: 'Waiting for your friend. Keep this page open.', role: 'status' });
     show(el('h1', { textContent: 'Invite a friend' }), el('p', { textContent: 'Send the link, or have them type this code:' }), el('div', { className: 'code', textContent: code }),
-      btn('Send the link', async b => { try { if (navigator.share) return await navigator.share({ title: 'Hatchwild', text: 'Come and play a friendly match!', url: link }); } catch (e) { if (e.name === 'AbortError') return; } b.textContent = await copyText(link) ? 'Link copied' : link; }, 'go'), note, btn('Cancel', hide));
+      btn('Send the link', async b => { try { if (navigator.share) return await navigator.share({ title: 'Hatchwild', text: visit ? 'Come and see my island!' : 'Come and play a friendly match!', url: link }); } catch (e) { if (e.name === 'AbortError') return; } b.textContent = await copyText(link) ? 'Link copied' : link; }, 'go'), note, btn('Cancel', hide));
   }).host();
 }
 function joinCard(code) {
-  muster(); const draw = () => {
+  const visit = purpose === 'visit'; muster(); const draw = () => {
     const f = code ? null : el('input', { id: 'code', maxLength: 5, autocomplete: 'off', spellcheck: false, placeholder: 'ABCDE' }); f?.setAttribute('aria-label', 'Code'); f?.setAttribute('autocapitalize', 'characters');
     const go = () => { const c = code || cleanCode(f.value); if (!goodCode(c)) { sfx('no'); return f?.focus(); } sfx('buy'); show(el('h1', { textContent: 'Joining' }), el('p', { textContent: 'Looking for your friend…', role: 'status' }), btn('Cancel', hide)); meet(() => {}).join(c); };
     if (f) f.onkeydown = e => { if (e.key === 'Enter') go(); };
-    show(el('h1', { textContent: 'Friendly match' }), el('p', { textContent: code ? 'A friend is waiting to play three against three. Nobody gets hurt.' : 'Type the five letters your friend sees.' }), f, ...crewPicker(() => { const v = f?.value; draw(); if (v) $('code').value = v; }), btn('Join', go, 'go'), btn('Not now', hide));
+    show(el('h1', { textContent: visit ? 'Visit a friend' : 'Friendly match' }), el('p', { textContent: !code ? 'Type the five letters your friend sees.' : visit ? 'A friend would like to visit you, and show you their island.' : 'A friend is waiting to play three against three. Nobody gets hurt.' }), f, ...visit ? [] : crewPicker(() => { const v = f?.value; draw(); if (v) $('code').value = v; }), btn(visit ? 'Let’s go' : 'Join', go, 'go'), btn('Not now', hide));
   }; draw();
+}
+// ---- visits ----
+function visitCard() {
+  purpose = 'visit'; const top = [el('h1', { textContent: 'Visit a friend' }), el('p', { textContent: 'See each other’s islands, each on your own phone. Your creatures can fall in love across islands, and you can swap eggs. Nothing changes on your island unless you say yes.' })];
+  if (framed) return show(...top, el('p', { textContent: 'This page can’t connect two phones. The game’s own address can, and you can take your island there.' }), btn('Take my island there', carryCard, 'go'), btn('Not now', hide));
+  show(...top, btn('Invite a friend', invite, 'go'), btn('I have a code', () => joinCard('')), btn('Not now', hide));
+}
+function startVisit(trip) { $('veil').hidden = true; clearSel(); setTool('look', true); keep(); homeNews = s.wonder; missed = []; fight = new Visit(kit, $('map'), view.d, s, trip, () => { part(); endVisit(); }); }
+function endVisit(text) {
+  const { log } = fight, lines = [...log.dates].map(([two, level]) => `${two} ${level ? `are ${['', 'friends', 'sweethearts', 'mates'][level]} now` : 'had a shy first date'}.`); if (log.eggs) lines.push(log.eggs === 1 ? 'You brought home a love egg.' : `You brought home ${log.eggs} love eggs.`); lines.push(...log.swaps); s.visits = (s.visits || 0) + 1; friend = null;
+  fight.close(); const rest = endFight(); keep(); if (!text && !lines.length) return rest(); show(el('h1', { textContent: 'Home again' }), text ? el('p', { textContent: text }) : null, ...lines.map(t => el('p', { textContent: t })), btn('Back to the island', hide, 'go')); queue.push(rest);
 }
 // ---- a match ----
 let homeNews = null;
@@ -197,10 +213,11 @@ async function arriving(text) {
 $('match').onclick = () => { wake(); sfx('tap'); matchCard(); };
 function menu() {
   let sure = false;
-  show(el('h1', { textContent: 'Hatchwild' }), el('p', { textContent: 'Shape the land, then place an egg. The land around it decides what hatches. Grown creatures affect whatever is near them, so choose neighbours with care. Stroke one to win its trust, and tap a snack to call one over. Send two grown creatures on dates, and they may fall in love. The flag starts a friendly match.' }),
+  show(el('h1', { textContent: 'Hatchwild' }), el('p', { textContent: 'Shape the land, then place an egg. The land around it decides what hatches. Grown creatures affect whatever is near them, so choose neighbours with care. Stroke one to win its trust, and tap a snack to call one over. Send two grown creatures on dates, and they may fall in love. The flag starts a friendly match, and Visit a friend lets two islands meet.' }),
     el('p', { textContent: 'One finger shapes or looks around. Two fingers move and zoom. Your island saves itself in this browser and carries on while you are away, for up to 8 hours.' }),
     btn('Just watch', () => { hide(); setTool('look'); clearSel(); watch = true; document.body.classList.add('watch'); say('Tap the sky when you want the buttons back.', 4); }),
     btn(quiet ? 'Turn sound on' : 'Turn sound off', b => { quiet = !quiet; sound?.mute(quiet); store.set('hatchwild-quiet', quiet ? '1' : '0'); b.textContent = quiet ? 'Turn sound on' : 'Turn sound off'; }),
+    btn('Visit a friend', visitCard),
     btn('Take this island elsewhere', carryCard),
     btn('Start a new island', b => { if (!sure) { sure = true; b.textContent = 'Tap again to lose this island for good'; return; } begin(G.newGame(Date.now() % 1e6)); queue = []; hide(); }), btn('Back to the island', hide, 'go'));
 }
@@ -260,8 +277,8 @@ function sheet(force) {
       const heart = beau ? el('p', { className: 'beau' }, el('b', { textContent: lv.quarrel ? `Quarrelled with ${beau.name}. ` : `${lv.level === 3 ? 'Mate' : 'Sweetheart'}: ${beau.name}. ` }), lv.quarrel ? close ? 'They are making up.' : 'Living close again will mend it.' : !close ? 'They want to live closer.' : lv.level === 2 ? `${Math.floor(lv.love / G.LOVE[3] * 100)}% of the way to being mates.` : 'Happy together.') : null;
       const fix = !h.ok ? btn('Fix its home', () => { undo.push(G.shape(s)); const ok = G.mend(s, n); sfx(ok ? 'content' : 'undo'); keep(); sheet(true); say(ok ? `${n.name} is content again.` : `That is all the land can do here. Try Move, to find ${n.name} a better spot.`, 6); }, 'go') : beau && !close ? btn('Move them closer', () => startPlace(n, null, beau), 'go') : null;
       if (naming) { const f = el('input', { value: n.name, maxLength: 14, id: 'name' }); f.setAttribute('aria-label', 'Name'); const done = () => { const v = f.value.trim(); if (v) n.name = v; naming = false; sheet(true); keep(); }; f.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') done(); }; setTimeout(() => { f.focus(); f.select(); }); return [head(portrait(n.kind, n.stage, 64, 64, { genes: n.genes }), n.name, title(n)), f, btn('Save name', done, 'go')]; }
-      const go = n.stage === 2 ? btn('Date', () => { if (!beau) { matching = true; return sheet(true); } goDate(n, beau); }) : null; if (go && beau && lv.wait > 0) { go.disabled = true; }
-      return [head(portrait(n.kind, n.stage, 64, 64, { sad: !h.ok, genes: n.genes }), n.name, `${title(n)}, ${doing(life.of(n))}`), love, heart, pips, homeLine, wish, near, fix ? el('div', { className: 'btns' }, fix) : null, el('div', { className: 'btns' }, btn('Pet', () => petIt(n)), go, btn('Move', () => startPlace(n)), btn('More', () => more(n)))];
+      const far = G.afar(s, n), go = n.stage === 2 && !far ? btn('Date', () => { if (!beau) { matching = true; return sheet(true); } goDate(n, beau); }) : null; if (go && beau && lv.wait > 0) { go.disabled = true; }
+      return [head(portrait(n.kind, n.stage, 64, 64, { sad: !h.ok, genes: n.genes }), n.name, `${title(n)}, ${doing(life.of(n))}`), love, heart, far ? el('p', { className: 'beau' }, el('b', { textContent: `${far.level === 3 ? 'Mate' : 'Sweetheart'}: ${far.name}. ` }), 'Lives on a friend’s island. Visit to see each other.') : null, pips, homeLine, wish, near, fix ? el('div', { className: 'btns' }, fix) : null, el('div', { className: 'btns' }, btn('Pet', () => petIt(n)), go, btn('Move', () => startPlace(n)), btn('More', () => more(n)))];
     };
   } else if (tile) {
     const l = G.landAt(s, tile.x, tile.y), living = KINDS.filter(k => CREATURES[k].land === l && G.unlocked(s, CREATURES[k].egg)), known = living.filter(k => s.found[k]), was = G.shapedAt(s, tile.x, tile.y), by = G.feel(s, tile.x, tile.y).by; key = ['tile', tile.x, tile.y, l, was, by.map(n => n.id)].join();
@@ -380,7 +397,7 @@ function paint(px, py) {
   }
 }
 map.addEventListener('pointerdown', e => {
-  wake(); if (e.button > 0) return; e.preventDefault(); if (fight) return fight.tap(e.clientX, e.clientY); document.activeElement?.blur?.(); try { map.setPointerCapture(e.pointerId); } catch { /* already gone */ } fingers.set(e.pointerId, [e.clientX, e.clientY]);
+  wake(); if (e.button > 0) return; e.preventDefault(); if (fight) return fight.down ? fight.down(e) : fight.tap(e.clientX, e.clientY); document.activeElement?.blur?.(); try { map.setPointerCapture(e.pointerId); } catch { /* already gone */ } fingers.set(e.pointerId, [e.clientX, e.clientY]);
   resume = null; if (fingers.size === 2) { if (place) place.loose = true; if (stroke) { if (clock - stroke.t < .3) G.reshape(s, stroke.before); else endStroke(); stroke = null; } drag = null; hover = null; const [a, b] = [...fingers.values()]; pinch = { d: Math.hypot(a[0] - b[0], a[1] - b[1]), x: (a[0] + b[0]) / 2, y: (a[1] + b[1]) / 2 }; return; }
   if (fingers.size > 2) return;
   if (tool !== 'look') { stroke = { before: G.shape(s), done: new Set(), changed: false, t: clock }; paint(e.clientX, e.clientY); } else drag = { x: e.clientX, y: e.clientY, far: 0, x0: e.clientX, y0: e.clientY, from: place && place.x != null ? iso(place.x, place.y) : null, rub: 40, pet: place ? null : view.nestAtPoint(s, life, e.clientX, e.clientY, true) };
@@ -399,7 +416,7 @@ function up(e) {
   else if (drag) { const tapped = drag.far <= 8 && e.type === 'pointerup'; drag = null; if (tapped) tap(e.clientX, e.clientY); }
 }
 map.addEventListener('pointerup', up); map.addEventListener('pointercancel', up); map.addEventListener('contextmenu', e => e.preventDefault());
-map.addEventListener('wheel', e => { e.preventDefault(); view.zoomAt(e.clientX, e.clientY, Math.exp(-e.deltaY * .0015)); view.bound(s); }, { passive: false });
+map.addEventListener('wheel', e => { e.preventDefault(); if (fight) { if (fight.isle) { fight.view.zoomAt(e.clientX, e.clientY, Math.exp(-e.deltaY * .0015)); fight.view.bound(fight.isle); } return; } view.zoomAt(e.clientX, e.clientY, Math.exp(-e.deltaY * .0015)); view.bound(s); }, { passive: false });
 function tap(px, py) {
   const t = view.tileAt(s, px, py);
   if (place) return putAt(nearest(...view.toWorld(px, py), 60));
@@ -464,7 +481,7 @@ function frame(ms) {
   view.draw(s, { life, sel, tile, place, hover: $('veil').hidden ? hover : null }, clock, dt);
   if ((slow += dt) > .25) { slow = 0; if (place) survey(); bars(); sheet(); hint(); if (clock - saved > 10) keep(); } requestAnimationFrame(frame);
 }
-function begin(game) { s = game; place = before = resume = null; life = new Life(); life.still = view.calm; undo = []; view.was = []; view.pop = []; view.bits = []; barKey = ''; said = null; setTool('look', true); clearSel(); fit(); bars(); hint(); last = Date.now(); }
+function begin(game) { s = game; isle(s); place = before = resume = null; life = new Life(); life.still = view.calm; undo = []; view.was = []; view.pop = []; view.bits = []; barKey = ''; said = null; setTool('look', true); clearSel(); fit(); bars(); hint(); last = Date.now(); }
 addEventListener('resize', () => { if (fight) { view.w = innerWidth; view.h = innerHeight; fit(); return fight.size(); } view.resize(); before = resume = null; fit(); });
 document.addEventListener('visibilitychange', () => { if (document.hidden) { pass(); keep(); sound?.ctx.suspend?.(); } else { pass(); if (sound && !quiet) sound.ctx.resume(); } }); addEventListener('pagehide', keep);
 
@@ -474,8 +491,8 @@ let old = null; try { old = JSON.parse(store.get(KEY)); } catch { /* start fresh
 function settleIn(game, at) { begin(game); const news = s.news; delete s.news; if (news) queue.push(() => newEggs(news, true)); const gone = (Date.now() - at) / 1000; if (gone > 1) { const r = G.away(s, gone); if (gone > 60) return () => { returned(r); if ($('veil').hidden) queue.shift()?.(); }; r.events.forEach(happen); } if (news) return () => { if ($('veil').hidden) queue.shift()?.(); }; }
 // A link can bring an invitation or a whole island
 function fromLink() {
-  const [, what, text] = location.hash.match(/^#(play|island)=(.+)$/) || []; if (!what || fight) return false; history.replaceState(null, '', location.pathname + location.search);
-  if (what === 'island') { arriving(text); return true; } const code = cleanCode(text); if (!goodCode(code)) return false; part(); skill = PALS; joinCard(code); return true;
+  const [, what, text] = location.hash.match(/^#(play|visit|island)=(.+)$/) || []; if (!what || fight) return false; history.replaceState(null, '', location.pathname + location.search);
+  if (what === 'island') { arriving(text); return true; } const code = cleanCode(text); if (!goodCode(code)) return false; part(); purpose = what === 'visit' ? 'visit' : 'match'; if (what === 'play') skill = PALS; joinCard(code); return true;
 }
 const hello = back ? settleIn(back, old.at) : (begin(G.newGame(Date.now() % 1e6)), () => show(eggPic(230, 190, 'fire'), el('h1', { textContent: 'Hatchwild' }), el('p', { textContent: 'You have a small floating island and one dragon egg. Choose who should hatch, and give them a home.' }), btn('Begin', hide, 'go')));
 if (fromLink()) { if (hello) queue.push(hello); } else hello?.();

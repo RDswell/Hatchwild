@@ -124,7 +124,7 @@ export class Life {
     for (const n of s.nests) if (n.kind) {
       seen.add(n.id); let a = this.all.get(n.id);
       if (!a) this.all.set(n.id, a = { id: n.id, kind: n.kind, x: n.x, y: n.y, z: 0, face: this.r() < .5 ? 1 : -1, act: 'rest', t: 0, dur: 2 + this.r() * 3, path: [], tired: this.r() * .5, late: 0, hop: 0, nx: n.x, ny: n.y });
-      a.stage = n.stage; a.t += dt; const sad = !G.home(s, n).ok; if (a.act !== 'nap') a.tired += dt / 110;
+      a.stage = n.stage; a.t += dt; const sad = s.abroad ? n.ok === false : !G.home(s, n).ok; if (a.act !== 'nap') a.tired += dt / 110;
       if (a.nx !== n.x || a.ny !== n.y) { a.nx = n.x; a.ny = n.y; a.snack = null; this.home(s, a, n, () => this.set(a, 'rest', 3), { fly: true }); }
       if (sad !== !!a.sad) { a.sad = sad; a.snack = null; if (sad) this.home(s, a, n, () => this.set(a, 'sulk', 4)); else if (a.act !== 'go') this.set(a, 'cheer', 1.4); }
       if (a.act === 'go') this.walk(s, a, dt);
