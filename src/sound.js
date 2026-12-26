@@ -19,8 +19,8 @@ export class Sound {
   play(name, arg, gap = .05) { const now = this.ctx.currentTime; if (!this.on || now - (this.last[name] ?? -9) < gap) return; this.last[name] = now; SOUNDS[name]?.(this, .95 + Math.random() * .1, arg); }
 }
 const run = (s, notes, step, d, v, type = 'triangle') => notes.forEach((f, i) => s.tone(f, d, v, { type, at: i * step }));
-const VOICE = { fire: [330, 520], frost: [740, 990], water: [440, 300], forest: [250, 390], phoenix: [880, 1320], griffin: [620, 340], thunderbird: [500, 760], caladrius: [1050, 1400], unicorn: [560, 700], kelpie: [380, 230], pegasus: [600, 820], qilin: [470, 630] };
-const LIKE = { phoenix: 'fire', griffin: 'forest', caladrius: 'frost', unicorn: 'frost', kelpie: 'water', pegasus: 'forest', qilin: 'forest' };
+const VOICE = { fire: [330, 520], frost: [740, 990], water: [440, 300], forest: [250, 390], phoenix: [880, 1320], griffin: [620, 340], thunderbird: [500, 760], caladrius: [1050, 1400], unicorn: [560, 700], kelpie: [380, 230], pegasus: [600, 820], qilin: [470, 630], kitsune: [820, 1080], fenrir: [210, 330], jackalope: [980, 1240], baku: [260, 200] };
+const LIKE = { phoenix: 'fire', griffin: 'forest', caladrius: 'frost', unicorn: 'frost', kelpie: 'water', pegasus: 'forest', qilin: 'forest', kitsune: 'fire', fenrir: 'frost', jackalope: 'forest', baku: 'water' };
 const SOUNDS = {
   tap: (s, r) => s.tone(520 * r, .06, .12, { type: 'triangle' }),
   no: s => { s.tone(200, .12, .16, { type: 'triangle', to: 150 }); },

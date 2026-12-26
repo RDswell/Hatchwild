@@ -8,6 +8,7 @@ const SHOW = {
   fire: [['#ffe07a', '#ff9a3a', '#ff5a2a'], -50], frost: [['#fff', '#cfeaff', '#8fd8f7'], 26], water: [['#dffcff', '#8fe9f0', '#fff'], -34, 1], forest: [['#ffb0d0', '#d7f07a', '#fff'], 20],
   phoenix: [['#fff0a0', '#ffb63d', '#ff5f3f'], -70], griffin: [['#fff3dc', '#e9b765', '#fff'], 34], thunderbird: [['#fff7a8', '#ffdf4a', '#a9a6ff'], 0], caladrius: [['#fff', '#fff2c0', '#ffd76a'], -26],
   unicorn: [['#ff9fd0', '#ffe08a', '#a7d8ff'], -10], kelpie: [['#c9fbe6', '#7fe0b0', '#fff'], -34, 1], pegasus: [['#fff', '#cfe3fa', '#ffe08a'], -14], qilin: [['#ffd98a', '#ff9f6a', '#9ff0c8'], 16],
+  kitsune: [['#bff4ff', '#6fc8ff', '#fff'], -46], fenrir: [['#fff', '#cfe6ff', '#9fc0ea'], 10], jackalope: [['#ffd98a', '#c9a2e8', '#fff3c4'], 30], baku: [['#e3c9ff', '#ffc4ec', '#fff'], -30, 1],
 };
 export const iso = (x, y) => [(x - y) * HW, (x + y) * HH];
 
@@ -61,7 +62,7 @@ export class View {
     if (e.type === 'adore') { const [bx] = iso(e.b.x, e.b.y); for (let i = 0; i < 16; i++) this.bit({ x: (x + bx) / 2 + R(50), y: y - tall * .7 + R(24), vy: -26 - Math.random() * 26, vx: R(24), color: ['#ff7fa0', '#ffb3c7', '#ff5a86'][i % 3], heart: 1, r: 4 + Math.random() * 4, life: 1.9, age: -i * .07 }); }
     if (e.type === 'zzz') this.bit({ x: x + a.face * 14, y: y - tall * .36, vy: -13, vx: 5, color: '#fff', text: 'z', life: 2.2, a: .9 });
     if (e.type === 'breath') { const [mx, my] = A.mouth(a.kind, a.stage, 'sit'), [C, pull, ring] = SHOW[a.kind]; for (let i = 0; i < 26; i++) { const v = 48 + Math.random() * 40; this.bit({ x: x + mx * a.face, y: y + my + 4, vx: a.face * v, vy: R(30) + 6, g: pull, color: C[i % 3], life: .7 + Math.random() * .6, r: 2 + Math.random() * 3, ring, age: -(e.wait || 0) - .25 - i * .035 }); } }
-    if (e.type === 'eat') for (let i = 0; i < 12; i++) this.bit({ x: x + a.face * 12, y: y - 12, vx: R(60), vy: -30 - Math.random() * 20, g: 130, color: { fire: '#ff6a4a', frost: '#a9c4ff', water: '#dff1f8', forest: '#ffd84d', dune: '#ffb05a', crag: '#f2c14a', meadow: '#9fe070' }[e.kind] || '#fff', r: 1.8, life: .6, age: -i * .1 });
+    if (e.type === 'eat') for (let i = 0; i < 12; i++) this.bit({ x: x + a.face * 12, y: y - 12, vx: R(60), vy: -30 - Math.random() * 20, g: 130, color: { fire: '#ff6a4a', frost: '#a9c4ff', water: '#dff1f8', forest: '#ffd84d', dune: '#ffb05a', crag: '#f2c14a', meadow: '#9fe070', truffle: '#d9c6ea', bone: '#fff3dc', carrot: '#ff9a4a', blossom: '#f0b5ff' }[e.kind] || '#fff', r: 1.8, life: .6, age: -i * .1 });
     if (e.type === 'flap' && !CREATURES[a.kind].flies) for (let i = 0; i < 16; i++) this.bit({ x: x + R(40), y: y - 6 + R(16), vx: R(30), vy: -12, g: 20, color: SHOW[a.kind][0][i % 3], r: 2, life: 1.1, age: -i * .05 });
     else if (e.type === 'flap') for (let i = 0; i < 7; i++) this.bit({ x: x + R(30), y: y0 - a.z + R(6), vx: R(60), vy: -6, color: '#fff', a: .4, r: 3, grow: 1, life: .6 });
     if (e.type === 'step' && CREATURES[a.kind].walks === 'water' && ['lake', 'hotspring'].includes(G.landAt(s, Math.round(a.x), Math.round(a.y)))) for (let i = 0; i < 4; i++) this.bit({ x: x + R(34), y: y + R(8), vy: -20, g: 70, color: '#e4fbff', r: 1.7, life: .5 });

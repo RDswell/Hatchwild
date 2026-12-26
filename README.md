@@ -3,10 +3,10 @@
 A game about hatching mythical creatures and shaping a floating island for them to live on.
 For phone and desktop browsers.
 
-**Version 0.7, playing a friend:** twelve kinds of land and twelve creatures, from dragons to the phoenix, unicorn and
-qilin. They walk, fly, swim, nap and play, fall in love and raise little ones that look like both parents, and meet other
-teams for three-a-side matches. You can play the computer, or a friend on
-their own phone. Visits come next: see [PLAN.md](PLAN.md).
+**Version 0.7.5, more creatures:** twelve kinds of land and sixteen creatures, from dragons to the phoenix, unicorn and
+nine-tailed kitsune. They walk, fly, swim, nap and play, fall in love and raise little ones that look like both parents,
+and meet other teams for three-a-side matches, against the computer or a friend on their own phone. Visits come next: see
+[PLAN.md](PLAN.md).
 
 ## Play
 
@@ -20,12 +20,12 @@ Pages, on GitHub and deploy from `main`.
 - **Hatching is simple.** Tap Place egg, pick who should hatch, and tap Place egg here. The game shapes the land for you.
   Tap the egg to warm it and hatch it sooner.
 - **The land decides what hatches,** if you would rather do it by hand. Shape the 9 tiles around an egg; the most common land there picks the creature. There are
-  dragon, feathered and hoofed eggs, with four creatures in each.
+  dragon, feathered, hoofed and furred eggs, with four creatures in each.
 - **Shaping is free** and can be undone. Raise, lower, wet, dry, warm or cool a tile. The Book shows all twelve kinds.
 - **Homes grow.** A creature needs 4 tiles of its own land within 2 tiles of its nest, then 6, then 8.
 - **Grown dragons change the land** within 3 tiles. Fire warms, frost cools, water calms, forest dampens.
   Move a nest and its effect goes with it.
-- **Friends, rivals and wishes.** Friends nearby make more Wonder. Rivals nearby need more land. Feathered and hoofed
+- **Friends, rivals and wishes.** Friends nearby make more Wonder. Rivals nearby need more land. Feathered, hoofed and furred
   creatures each have a wish of their own. The Book lists what you have learned.
 - **Love.** Tap a grown creature, then Date, and pick who it should meet. Sweethearts want their nests within 3 tiles.
   Content mates lay eggs, and the little ones mix both parents' colours, markings, size and nature.
@@ -40,7 +40,8 @@ Pages, on GitHub and deploy from `main`.
 - **Dragons like company.** Stroke one with a finger, or tap a snack to call one over. Both win hearts, and each
   heart adds 1 Wonder a minute. A dragon's favourite snack grows on its own land and helps it grow faster.
 - **Just watch,** in the menu, hides the buttons.
-- **Goal:** one of each dragon, all grown and content at the same time, which takes about half an hour. Then all twelve.
+- **Goal:** one of each dragon, all grown and content at the same time, which takes about half an hour. Then twelve different
+  creatures at once.
   The island carries on while you are away.
 
 ## Controls
@@ -68,7 +69,7 @@ Pages, on GitHub and deploy from `main`.
 Scripted players try every corner layout and hatching order, checking that the four dragons can always share the first
 island but that not every layout works. Careless players check that nobody gets stuck and that saves still load. Twelve simulated
 hours of dragon life check that every activity happens and that nobody wanders off the island.
-`family.mjs` finds islands where all twelve creatures are content, for different sets of wishes.
+`family.mjs` finds islands where twelve different creatures are content, for different sets of wishes.
 
 ## Art
 

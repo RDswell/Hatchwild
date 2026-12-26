@@ -2,9 +2,10 @@
 
 Run from the project folder: python3 test/page.py        Needs Playwright for Python with Chromium.
 """
-import functools, http.server, threading
+import functools, http.server, os, threading
 from playwright.sync_api import sync_playwright
 
+shots = os.environ.get('SHOTS')
 quiet = type('Quiet', (http.server.SimpleHTTPRequestHandler,), {'log_message': lambda *a: None})
 server = http.server.ThreadingHTTPServer(('127.0.0.1', 0), quiet)
 threading.Thread(target=server.serve_forever, daemon=True).start()
@@ -51,5 +52,27 @@ with sync_playwright() as p:
     leave.click()
     page.wait_for_selector('#card h1')
     assert 'Meanwhile' in page.inner_text('#card') and not page.evaluate('!!hatchwild.fight') and not errors, errors
+    # An island from before the furred eggs is welcomed with its first one, which hatches on land of its own
+    page.click('#card button.go')
+    page.evaluate('''() => { const s = JSON.parse(JSON.stringify(hatchwild.s)); delete s.eggs.fur; s.eggs = { dragon: 0, feather: 0, hoof: 0 }; for (const k of ['fire', 'frost', 'water', 'forest', 'phoenix', 'griffin', 'unicorn', 'kelpie']) s.found[k] = 1; window.old = JSON.stringify({ at: Date.now(), s }); }''')
+    old = page.evaluate('window.old')
+    fresh = browser.new_context(viewport={'width': 360, 'height': 700}).new_page()
+    fresh.on('pageerror', lambda e: errors.append(str(e)))
+    fresh.add_init_script("if (!localStorage['hatchwild-1']) localStorage['hatchwild-1'] = " + repr(old))
+    fresh.goto(f'http://127.0.0.1:{server.server_port}/')
+    fresh.wait_for_function("document.querySelector('#card').innerText.includes('Furred eggs')")
+    assert 'present' in fresh.inner_text('#card')
+    fresh.click('#card button.go')
+    fresh.click('#egg')
+    fresh.wait_for_selector('.picks button')
+    assert fresh.locator('.picks button').count() == 4
+    if shots: fresh.wait_for_timeout(700); fresh.screenshot(path=shots + '/fur-place.png')
+    fresh.locator('.picks button').nth(1).click()
+    fresh.click('#sheet .go')
+    fresh.evaluate('hatchwild.s.nests.at(-1).p = 1e4')
+    fresh.wait_for_function("(({ s, G }) => ['kitsune', 'fenrir', 'jackalope', 'baku'].some(k => s.found[k]) && G.home(s, s.nests.at(-1)).ok)(hatchwild)", timeout=9000)
+    fresh.wait_for_timeout(700)
+    if shots: fresh.screenshot(path=shots + '/fur-hatch.png')
+    assert not errors, errors
     browser.close()
-print(f'ok  the page keeps time, and a {kind} hatches content in two taps, grown neighbours go on a date, and matches run')
+print(f'ok  the page keeps time, and a {kind} hatches content in two taps, grown neighbours go on a date, matches run, and older islands get a furred egg')

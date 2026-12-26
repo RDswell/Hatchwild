@@ -28,7 +28,7 @@ static float noise(float x, float y, float z) {
 }
 static float fbm(float x, float y, float z, int o) { float s = 0, a = .5f; for (int i = 0; i < o; i++) { s += a * noise(x, y, z); x = x * 2.03f + 7; y = y * 2.03f + 3; z = z * 2.03f + 1; a *= .5f; } return s / (1 - powf(.5f, o)); }
 
-enum { FROSTFIELD, HEATH, DUNE, SNOWYWOOD, MEADOW, JUNGLE, ICE, LAKE, HOTSPRING, SNOWPEAK, CRAG, VOLCANO, NESTBACK, NESTFRONT, EGG_DRAGON, EGG_FEATHER, EGG_HOOF, CLOUD, ROCK };
+enum { FROSTFIELD, HEATH, DUNE, SNOWYWOOD, MEADOW, JUNGLE, ICE, LAKE, HOTSPRING, SNOWPEAK, CRAG, VOLCANO, NESTBACK, NESTFRONT, EGG_DRAGON, EGG_FEATHER, EGG_HOOF, EGG_FUR, CLOUD, ROCK };
 static int land, var, flat; static float seedf;
 #define UNIT 45.2548f
 #define HI .383f
@@ -107,7 +107,7 @@ typedef struct { float d; int m; } Hit; // m: 0 ground, 1 side, 2 egg, 100+i a s
 static float eggd(V p) { V q = v(p.x, p.y, p.z - .40f); float z = clampf(q.z / .37f, -1.15f, 1.15f), k = .262f * (1 - .17f * z - .05f * z * z); float d = (len(v(q.x / k, q.y / k, q.z / .37f)) - 1) * .2f; return d; }
 static Hit map(V p, int all) { // all: ground goes on for ever, for shadows
   Hit h = {1e9f, -1};
-  if (land >= EGG_DRAGON && land <= EGG_HOOF) return (Hit){eggd(p), 2};
+  if (land >= EGG_DRAGON && land <= EGG_FUR) return (Hit){eggd(p), 2};
   if (land == ROCK) { h.d = rockd(p); h.m = 1; }
   else if (land <= VOLCANO) {
     float x = clampf(p.x, -.505f, .505f), y = clampf(p.y, -.505f, .505f), t = p.z - height(x, y); if (isHigh() && !flat) t *= .34f; else t *= .8f;
@@ -125,6 +125,8 @@ static V albedo(V p, V n, int m, float *spec, V *glow) {
     float a = atan2f(p.y - 0, p.x), z = p.z; *spec = .55f;
     if (land == EGG_DRAGON) { float R = 9, row = z * 13, k = floorf(row), u = a / 6.2832f * R * 2 + fmodf(k, 2) * .5f, fu = u - floorf(u) - .5f, fv = row - k, d = sqrtf(fu * fu * 1.2f + (fv - .1f) * (fv - .1f)); V c = mix(hex(0xffd9a0), hex(0xf2824f), sat(.9f - z)); c = mix(c, hex(0xb5402f), smooth(.52f, .7f, d) * .75f); return mix(c, hex(0xfff0c8), smooth(.3f, .05f, d) * .35f); }
     if (land == EGG_FEATHER) { float f = fbm(p.x * 5, p.y * 5, z * 5, 3), g = noise(p.x * 26 + 4, p.y * 26, z * 26); V c = mix(hex(0xf6fbff), hex(0x9fd0f7), smooth(.35f, .75f, f + (.5f - z) * .5f)); return mix(c, hex(0x4f78c4), smooth(.74f, .8f, g) * .8f); }
+    if (land == EGG_FUR) { // short fur lying downwards, a pale belly band and a paw print
+      float w = noise(p.x * 9, p.y * 9, z * 5) * .5f, h = noise(a * 26 + w * 6, 3, z * 7 + w * 3), h2 = noise(a * 48, 9, z * 13); V c = mix(hex(0xffe9cf), hex(0xb98ad0), smooth(.15f, .8f, z + w * .25f)); c = mix(c, hex(0x7a4f9c), smooth(.55f, .8f, h) * .5f); c = mix(c, hex(0xfff8ec), smooth(.62f, .85f, h2) * .4f); *spec = .12f; return c; }
     float s = sinf(a * 3 + z * 17 + 4 * fbm(p.x * 3, p.y * 3, z * 3, 2)); V c = mix(hex(0xe9ffd9), hex(0x7fd0a0), sat(.95f - z)); return mix(c, hex(0xe9b93f), smooth(.72f, .9f, s));
   }
   if (land == ROCK) { float s = fbm(p.x * .5f, p.y * .5f, p.z * 2.2f, 4), g = fbm(p.x * 3, p.y * 3, p.z * 3, 3); V c = mix(hex(0x8f6a66), hex(0x5f4560), sat(-p.z / 7)); c = mix(c, hex(0xb58d7c), smooth(.5f, .72f, s) * .7f); c = mul(c, .7f + .6f * g); float moss = smooth(1.6f * noise(p.x * 1.4f, p.y * 1.4f, 5) + .25f, 0, -p.z); c = mix(c, mul(hex(0x6aa544), .6f + .8f * g), moss); 
@@ -173,7 +175,7 @@ int main(int c, char **a) {
   land = atoi(a[1]); var = atoi(a[2]); flat = atoi(a[3]); build();
   V R = v(.70711f, -.70711f, 0), U = v(-.35355f, -.35355f, .86603f), D = v(-.61237f, -.61237f, -.5f); SUN = norm(add(add(mul(R, -.72f), v(.25f, .25f, 0)), v(0, 0, .82f)));
   int W, H; float ox, oy, S; // pixels, where the middle of the ground is, and pixels per drawing unit
-  if (land <= VOLCANO) { S = 3; W = 72 * 3; H = 104 * 3; ox = 36; oy = 70; } else if (land <= NESTFRONT) { S = 7; W = 56 * 7; H = 40 * 7; ox = 28; oy = 22; } else if (land <= EGG_HOOF) { S = 8; W = 36 * 8; H = 44 * 8; ox = 18; oy = 36; } else if (land == CLOUD) { S = 1; W = 640; H = 320; ox = 320; oy = 235; } else { S = 2; W = 1300; H = 720; ox = 325; oy = 6; }
+  if (land <= VOLCANO) { S = 3; W = 72 * 3; H = 104 * 3; ox = 36; oy = 70; } else if (land <= NESTFRONT) { S = 7; W = 56 * 7; H = 40 * 7; ox = 28; oy = 22; } else if (land <= EGG_FUR) { S = 8; W = 36 * 8; H = 44 * 8; ox = 18; oy = 36; } else if (land == CLOUD) { S = 1; W = 640; H = 320; ox = 320; oy = 235; } else { S = 2; W = 1300; H = 720; ox = 325; oy = 6; }
   unsigned char *out = malloc(W * H * 4); int AA = land == CLOUD ? 1 : 3;
   if (land == CLOUD) { CN = 7 + var; for (int i = 0; i < CN; i++) { float k = CN > 1 ? i / (CN - 1.f) * 2 - 1 : 0; CR[i] = (.86f - .46f * k * k) * (.75f + rnd() * .5f); CB[i] = v(k * 1.55f, (rnd() - .5f) * .5f, CR[i] * .30f + rnd() * .30f * (1 - k * k)); } }
   for (int py = 0; py < H; py++) for (int px = 0; px < W; px++) {

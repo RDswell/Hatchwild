@@ -1,9 +1,9 @@
-// Can one of every creature, all grown, live content on the full island? A solver looks for layouts,
+// Can twelve different creatures, all grown, live content on the full island? A solver looks for layouts,
 // trying different sets of wishes. Run with a number to try that many sets.
 import assert from 'node:assert/strict';
 import * as G from '../src/sim.js';
 import { Life, doing } from '../src/life.js';
-import { CREATURES, KINDS, LAND, EGGS } from '../src/creatures.js';
+import { CREATURES, KINDS, LAND, EGGS, FAMILY } from '../src/creatures.js';
 const SHAPES = LAND.flatMap((row, w) => [0, 1, 2].map(t => ({ high: w === 3 ? 1 : 0, wet: w === 3 ? 1 : w, temp: t - 1 })));
 const put = (s, i, h) => { s.high[i] = h.high; s.wet[i] = h.wet; s.temp[i] = h.temp; };
 const GIVES = { water: ['lake', 'ice', 'hotspring'], heights: ['crag', 'snowpeak', 'volcano'], woods: ['jungle', 'snowywood'], flowers: ['meadow'] }, ASK = { water: 2, heights: 2, woods: 3, flowers: 3 };
@@ -44,8 +44,8 @@ export const picture = s => Array.from({ length: s.size }, (_, y) => Array.from(
 if (process.argv[1]?.endsWith('family.mjs')) {
   const sets = +process.argv[2] || 6; let done = 0, steps = 0;
   for (let i = 0; i < sets; i++) {
-    const r = G.rng(i * 71 + 5), wishes = Object.fromEntries(KINDS.filter(k => CREATURES[k].wishes).map(k => [k, CREATURES[k].wishes[Math.floor(r() * 2)]])); let best = null;
-    for (let t = 0; t < 4 && !(best?.cost === 0); t++) { const q = solve(KINDS, wishes, G.MAX, i * 10 + t + 1); steps += q.n; if (!best || q.cost < best.cost) best = q; }
+    const r = G.rng(i * 71 + 5), fur = KINDS.filter(k => CREATURES[k].egg === 'fur'), rest = KINDS.filter(k => !fur.includes(k)), who = i % 2 ? [...fur, ...rest.sort(() => r() - .5).slice(0, FAMILY - fur.length)] : rest, wishes = Object.fromEntries(KINDS.filter(k => CREATURES[k].wishes).map(k => [k, CREATURES[k].wishes[Math.floor(r() * 2)]])); let best = null;
+    for (let t = 0; t < 4 && !(best?.cost === 0); t++) { const q = solve(who, wishes, G.MAX, i * 10 + t + 1); steps += q.n; if (!best || q.cost < best.cost) best = q; }
     if (best.cost === 0) { done++; for (const n of best.s.nests) assert.ok(G.home(best.s, n).ok); const ev = G.tick(best.s, 1); assert.ok(ev.some(e => e.type === 'family')); if (!i) console.log(picture(best.s)); }
     else console.log('    set', i, 'best is', best.cost, 'short:', best.s.nests.filter(n => !G.home(best.s, n).ok).map(n => n.kind + ' ' + (n.wish || '')).join(', '), JSON.stringify(wishes));
   }
@@ -55,10 +55,19 @@ if (process.argv[1]?.endsWith('family.mjs')) {
     s.eggs[c.egg] = 1; const n = G.place(s, 2, 2, c.egg); G.tick(s, 61); assert.equal(n.kind, k); assert.ok(G.home(s, n).ok, k + ' unhappy at birth'); if (c.wishes) assert.ok(c.wishes.includes(n.wish)); else assert.ok(!n.wish);
     for (const l of [...c.friends, ...c.rivals]) assert.ok(CREATURES[l], l); for (const l of c.rivals) assert.ok(CREATURES[l].rivals.includes(k), k + ' and ' + l + ' should both be rivals');
   }
-  // Half an hour of all twelve together
-  const { s } = solve(KINDS, {}, G.MAX, 2), life = new Life(G.rng(8)), did = new Set();
-  for (let i = 0; i < 18000; i++) { for (const e of life.update(s, .1)) if (e.type === 'eat') G.eat(s, s.nests.find(n => n.id === e.a.id), e.id); if (i % 10 === 0) G.tick(s, 1); if (i % 900 === 0 && s.snacks[0]) life.call(s, s.snacks[0]); for (const a of life.all.values()) { did.add(a.kind + ' ' + doing(a)); assert.ok(Number.isFinite(a.x + a.y + a.z)); } }
-  for (const k of KINDS) for (const d of ['napping', 'out for a walk', 'showing off']) assert.ok(did.has(k + ' ' + d), k + ' never seen ' + d); for (const k of ['kelpie', 'water']) assert.ok(did.has(k + ' swimming'));
-  console.log('ok  twelve creatures hatch, and live a full day');
-  console.log(`${done === sets ? 'ok ' : '!! '} all twelve can live together for ${done} of ${sets} sets of wishes (${steps} layouts tried)`); assert.ok(done === sets);
+  // Half an hour of twelve together, twice over so that everyone has a turn
+  const did = new Set(); for (const who of [KINDS.slice(0, FAMILY), KINDS.slice(-FAMILY)]) { const { s } = solve(who, {}, G.MAX, 2), life = new Life(G.rng(8));
+  for (let i = 0; i < 18000; i++) { for (const e of life.update(s, .1)) if (e.type === 'eat') G.eat(s, s.nests.find(n => n.id === e.a.id), e.id); if (i % 10 === 0) G.tick(s, 1); if (i % 900 === 0 && s.snacks[0]) life.call(s, s.snacks[0]); for (const a of life.all.values()) { did.add(a.kind + ' ' + doing(a)); assert.ok(Number.isFinite(a.x + a.y + a.z)); } } }
+  for (const k of KINDS) for (const d of ['napping', 'out for a walk', 'showing off']) assert.ok(did.has(k + ' ' + d), k + ' never seen ' + d); for (const k of ['kelpie', 'water', 'baku']) assert.ok(did.has(k + ' swimming'));
+  console.log('ok  all sixteen creatures hatch, and live a full day');
+  console.log(`${done === sets ? 'ok ' : '!! '} twelve different creatures can live together for ${done} of ${sets} sets of wishes (${steps} layouts tried)`); assert.ok(done === sets);
+  // What each furred creature does for its neighbours
+  const mk = (...l) => { const s = G.newGame(3); s.size = 12; s.nests = l.map(([kind, x, y, more], i) => ({ id: i + 1, x, y, p: 0, kind, stage: 2, name: kind, trust: 0, petT: 0, temper: 'bold', ...more })); return s; };
+  { const s = mk(['griffin', 2, 2, { wish: 'quiet' }], ['baku', 4, 2]); assert.ok(G.home(s, s.nests[0]).granted); s.nests[1].stage = 1; assert.ok(!G.home(s, s.nests[0]).granted); }
+  { const s = mk(['fire', 2, 2], ['frost', 4, 2], ['fenrir', 3, 4]); assert.equal(G.room(s, s.nests[0]).need, 8); s.nests.pop(); assert.equal(G.room(s, s.nests[0]).need, 10); }
+  { const s = mk(['fenrir', 2, 2], ['kitsune', 4, 2]); assert.equal(G.room(s, s.nests[1]).need, 10, 'a wolf cannot excuse itself'); }
+  { const pair = [['fire', 2, 2], ['griffin', 5, 2]], a = mk(...pair), b = mk(...pair, ['kitsune', 3, 4]); for (const s of [a, b]) for (const n of s.nests) G.prepare(s, n.x, n.y, CREATURES[n.kind].land); for (const s of [a, b]) G.settle(s, s.nests[0], 2, 2); const d = [a, b].map(s => G.date(s, s.nests[0], s.nests[1])?.more); assert.equal(d[1], d[0] * 2); }
+  // An island from before the furred eggs keeps everything, and gets its first one as a present
+  { const s = mk(['fire', 2, 2]); delete s.eggs.fur; const few = G.load(G.save(s)); assert.equal(few.eggs.fur, 0); assert.ok(!few.news); for (const k of KINDS.slice(0, 8)) s.found[k] = 1; const t = G.load(G.save(s)); assert.equal(t.eggs.fur, 1); assert.equal(t.news, 'fur'); assert.equal(t.nests.length, 1); delete t.news; assert.equal(G.load(G.save(t)).eggs.fur, 1); assert.ok(!G.load(G.save(t)).news); }
+  console.log('ok  furred creatures help their neighbours, and older islands get a furred egg');
 }

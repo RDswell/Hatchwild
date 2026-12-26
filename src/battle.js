@@ -12,6 +12,7 @@ export const STATS = {
   fire: [5, 3, 18], frost: [4, 3, 22], water: [4, 2, 26], forest: [3, 3, 26],
   phoenix: [5, 4, 14], griffin: [5, 2, 22], thunderbird: [4, 4, 18], caladrius: [3, 4, 22],
   unicorn: [4, 4, 20], kelpie: [5, 3, 20], pegasus: [4, 4, 18], qilin: [3, 3, 28],
+  kitsune: [4, 4, 18], fenrir: [5, 3, 20], jackalope: [3, 4, 23], baku: [4, 2, 27],
 };
 export const ACTS = ['pounce', 'breath', 'guard'];
 const at = (x, y) => y * MAX + x, far = (a, b) => Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y));

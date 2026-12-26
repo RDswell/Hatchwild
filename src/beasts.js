@@ -1,8 +1,10 @@
-// Draws the birds and the hoofed creatures. Dragons, and the griffin that is built like one, are in art.js.
+// Draws the birds and the hoofed creatures. The furred ones are in furry.js. Dragons, and the griffin that is built like one, are in art.js.
 import { AGE, paint, marks, tube, blob, oval, leaf, shade, feathers } from './art.js';
+import { fur, FUR } from './furry.js';
 const TAU = Math.PI * 2;
 
 const LOOK = {
+  ...FUR,
   phoenix: { shape: 'bird', hi: '#ffd35a', mid: '#ff8a2e', lo: '#d6432b', belly: '#ffe9a6', line: '#6b1420', wing: '#ff6a2b', wing2: '#ffb63d', trim: '#ff3f3f', beak: '#7a2a1c', leg: '#8a3a1e', eye: '#ff4f3a' },
   thunderbird: { shape: 'bird', hi: '#7f7fe0', mid: '#4b4bb8', lo: '#2f2c80', belly: '#d9dcff', line: '#1a1850', wing: '#5f62d0', wing2: '#393a9c', trim: '#ffdf4a', beak: '#ffc93c', leg: '#e0a02c', eye: '#ffe44d', big: 1.12 },
   caladrius: { shape: 'bird', hi: '#ffffff', mid: '#f1f4fb', lo: '#c3cde6', belly: '#ffffff', line: '#3d4a78', wing: '#ffffff', wing2: '#d6e0f5', trim: '#ffd76a', beak: '#ffb52e', leg: '#e79a3a', eye: '#4aa8ff', plump: 1 },
@@ -13,9 +15,9 @@ const LOOK = {
 };
 export const colours = k => LOOK[k];
 export const isBeast = k => k in LOOK;
-export const beastMouth = (k, stage) => { const A = AGE[stage]; return LOOK[k].shape === 'bird' ? [26 * A.s, -44 * A.s] : [35 * A.s, -48 * A.s]; };
+export const beastMouth = (k, stage) => { const A = AGE[stage]; return LOOK[k].shape === 'fur' ? (k === 'baku' ? [36 * A.s, -36 * A.s] : [30 * A.s, -47 * A.s]) : LOOK[k].shape === 'bird' ? [26 * A.s, -44 * A.s] : [35 * A.s, -48 * A.s]; };
 
-function eye(g, c, x, y, r, t, o, lid) {
+export function eye(g, c, x, y, r, t, o, lid) {
   const shut = o.pose === 'sleep' || o.shut || (t * .31 % 1) < .035 || (o.hop > .15 && o.hop < .85);
   g.strokeStyle = c.line; g.lineCap = 'round';
   if (shut) { const up = o.shut || o.hop ? -1.4 : .9; g.lineWidth = r * .45; g.beginPath(); g.moveTo(x - r, y); g.quadraticCurveTo(x, y + up * r, x + r, y); g.stroke(); return; }
@@ -23,7 +25,7 @@ function eye(g, c, x, y, r, t, o, lid) {
   if (o.sad) { g.beginPath(); g.moveTo(x - r * 1.3, y - r * .45); g.lineTo(x + r * 1.2, y - r * 1.15); g.lineTo(x + r * 1.2, y - r * 1.9); g.lineTo(x - r * 1.3, y - r * 1.6); g.closePath(); g.fillStyle = lid; g.fill(); g.lineWidth = r * .4; g.beginPath(); g.moveTo(x - r * 1.1, y - r * .4); g.lineTo(x + r, y - r); g.stroke(); }
 }
 // A pointed, curving lock for manes, crests and tail plumes
-function lock(g, x, y, a, len, w, curl, fill, line) { g.save(); g.translate(x, y); g.rotate(a); g.beginPath(); g.moveTo(0, -w); g.bezierCurveTo(len * .4, -w * 1.3 - curl, len * .8, -w * .4 + curl, len, curl); g.bezierCurveTo(len * .7, w * .7 + curl * .4, len * .4, w * 1.3, 0, w); g.closePath(); blob(g, fill, line); g.restore(); }
+export function lock(g, x, y, a, len, w, curl, fill, line) { g.save(); g.translate(x, y); g.rotate(a); g.beginPath(); g.moveTo(0, -w); g.bezierCurveTo(len * .4, -w * 1.3 - curl, len * .8, -w * .4 + curl, len, curl); g.bezierCurveTo(len * .7, w * .7 + curl * .4, len * .4, w * 1.3, 0, w); g.closePath(); blob(g, fill, line); g.restore(); }
 
 function bird(g, kind, c, A, t, o) {
   const O = k => { g.lineWidth = 2.6 * (k || 1) / Math.sqrt(A.s); }, breath = Math.sin(t * 1.9), sad = o.sad ? 1 : 0, fly = o.pose === 'fly', walk = o.pose === 'walk', sleep = o.pose === 'sleep', hop = o.hop || 0, ph = (o.step || 0) * TAU, grown = A.wing;
@@ -103,5 +105,5 @@ function horse(g, kind, c, A, t, o) {
 export function beast(g, kind, stage, o = {}) {
   const c = paint(kind, o.genes), A = AGE[stage], t = (o.t || 0) + (o.seed || 0) * 1.7, k = A.s * (c.big || 1);
   g.save(); g.lineJoin = 'round'; g.scale(k, k); g.translate(0, -Math.sin((o.hop || 0) * Math.PI) * 13); g.scale(1, 1 + Math.sin(t * 1.9) * .01);
-  (c.shape === 'bird' ? bird : horse)(g, kind, c, A, t, o); g.restore();
+  ({ bird, horse, fur })[c.shape](g, kind, c, A, t, o); g.restore();
 }

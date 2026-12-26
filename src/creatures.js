@@ -50,19 +50,29 @@ export const CREATURES = {
     friends: ['thunderbird'], rivals: ['griffin'], clue: 'It gallops off the bare cliffs, into the sky.', names: ['Gale', 'Skylark', 'Breeze', 'Comet', 'Cirrus', 'Swift'] },
   qilin: { name: 'Qilin', egg: 'hoof', land: 'jungle', snack: 'forest', effect: 'herald', does: 'brings luck to eggs within 3 tiles, which hatch twice as fast', wishes: ['peace', 'flowers'],
     friends: ['phoenix'], rivals: [], clue: 'It steps so lightly that the hot, damp grass never bends.', names: ['Jade', 'Lotus', 'Lantern', 'Peony', 'Bamboo', 'Harmony'] },
+  kitsune: { name: 'Kitsune', egg: 'fur', land: 'snowywood', snack: 'truffle', effect: 'charm', does: 'charms neighbours within 3 tiles, who grow fond of each other twice as fast', wishes: ['company', 'quiet'],
+    friends: ['baku', 'caladrius'], rivals: ['fenrir'], clue: 'Small blue flames drift between the snowy trees.', names: ['Inari', 'Maple', 'Yuzu', 'Whisper', 'Kohaku', 'Saki'] },
+  fenrir: { name: 'Fenrir', egg: 'fur', land: 'frostfield', snack: 'bone', effect: 'pack', does: 'keeps the peace within 3 tiles, where other rivals need no extra land', wishes: ['edge', 'dry'],
+    friends: ['frost'], rivals: ['kitsune', 'jackalope'], clue: 'Something howls across the cold, dry plain.', names: ['Garm', 'Skoll', 'Hati', 'Grimm', 'Ulf', 'Sable'] },
+  jackalope: { name: 'Jackalope', egg: 'fur', land: 'heath', snack: 'carrot', effect: 'forage', does: 'digs up snacks, so they appear twice as often', wishes: ['flowers', 'dry'],
+    friends: ['unicorn'], rivals: ['fenrir'], clue: 'Antlers, or are they twigs? They hop away over the heath.', names: ['Thistle', 'Bracken', 'Hopper', 'Nettle', 'Tumble', 'Heather'] },
+  baku: { name: 'Baku', egg: 'fur', land: 'hotspring', snack: 'blossom', walks: 'water', effect: 'dream', does: 'eats bad dreams, so neighbours within 3 tiles stop minding their wishes', wishes: ['peace', 'woods'],
+    friends: ['kitsune', 'qilin'], rivals: [], clue: 'Good dreams rise with the steam of a hot spring.', names: ['Dozy', 'Mochi', 'Lull', 'Nod', 'Plum', 'Reverie'] },
 };
 export const KINDS = Object.keys(CREATURES);
+export const FAMILY = 12; // how many different creatures, all content at once, make a full home
 export const DRAGONS = KINDS.filter(k => CREATURES[k].egg === 'dragon');
 // find: how many different creatures you must have met before this egg can be bought. cost: multiplies the price.
 export const EGGS = {
   dragon: { name: 'Dragon egg', find: 0, cost: 20 },
   feather: { name: 'Feathered egg', find: 3, cost: 25 },
   hoof: { name: 'Hoofed egg', find: 5, cost: 30 },
+  fur: { name: 'Furred egg', find: 8, cost: 35 },
 };
 export const EGG_TYPES = Object.keys(EGGS);
 for (const t of EGG_TYPES) EGGS[t].hatch = Object.fromEntries(KINDS.filter(k => CREATURES[k].egg === t).map(k => [CREATURES[k].land, k]));
 
-// Each feathered or hoofed creature hatches with one of its kind's two wishes, and wants it from the time it is young.
+// Everyone but the dragons hatches with one of its kind's two wishes, and wants it from the time it is young.
 export const WISHES = {
   quiet: 'a quiet corner, with no other nest within 3 tiles', company: 'company, with another creature within 3 tiles',
   edge: 'a nest at the very edge of the island', heights: 'a view, with 2 mountains within 3 tiles',
@@ -70,8 +80,8 @@ export const WISHES = {
   flowers: 'room to roam, with 3 meadow tiles within 3', dry: 'dry feet, with no water within 2 tiles', peace: 'peace, with enough land for everyone within 4 tiles',
 };
 // Snacks grow on land. Anyone will eat one, but those who love it get twice as much from it.
-export const SNACKS = { fire: 'ember pepper', frost: 'frostberry', water: 'silver fish', forest: 'star fruit', dune: 'sun fig', crag: 'golden nut', meadow: 'honey clover' };
-export const SNACK_LAND = { volcano: 'fire', snowpeak: 'frost', lake: 'water', jungle: 'forest', dune: 'dune', crag: 'crag', meadow: 'meadow' };
+export const SNACKS = { fire: 'ember pepper', frost: 'frostberry', water: 'silver fish', forest: 'star fruit', dune: 'sun fig', crag: 'golden nut', meadow: 'honey clover', truffle: 'moon truffle', bone: 'marrow bone', carrot: 'moor carrot', blossom: 'dream blossom' };
+export const SNACK_LAND = { volcano: 'fire', snowpeak: 'frost', lake: 'water', jungle: 'forest', dune: 'dune', crag: 'crag', meadow: 'meadow', snowywood: 'truffle', frostfield: 'bone', heath: 'carrot', hotspring: 'blossom' };
 // Every creature has a nature of its own. It decides how it spends its day and how it courts.
 export const TEMPERS = { bold: 'bold', gentle: 'gentle', playful: 'playful', shy: 'shy', proud: 'proud' };
 export const OPPOSITE = { bold: 'shy', shy: 'bold', playful: 'proud', proud: 'playful', gentle: null };

@@ -8,7 +8,7 @@ const island = (size = 9) => { const s = G.newGame(4); s.size = size; s.eggs.dra
 const settle = (s, n, near) => { const p = G.plan(s, n.kind, n, null, near); return !!p && G.settle(s, n, p.x, p.y); };
 const court = (s, a, b) => { const seen = []; for (let i = 0; i < 400; i++) { const d = G.date(s, a, b); if (d) seen.push(...d.events); seen.push(...G.away(s, 10).events); if (G.bond(s, a, b)?.level === 3) break; } return seen; };
 
-// 1. Each of the 78 pairings, rivals included, finds a home together by letting the game suggest it
+// 1. Every pairing, rivals included, finds a home together by letting the game suggest it
 let pairs = 0, times = []; const bad = [];
 for (const [i, k] of KINDS.entries()) for (const q of KINDS.slice(i)) for (const wish of [0, 1]) {
   const s = island(12), a = adult(s, 1, k, 1, 1, { wish: CREATURES[k].wishes?.[wish] }), b = adult(s, 2, q, 10, 10, { wish: CREATURES[q].wishes?.[1 - wish], temper: 'shy' });

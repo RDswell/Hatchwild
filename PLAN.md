@@ -73,6 +73,17 @@ shapes the 9 tiles for you. Tapping an egg warms it, so it hatches sooner. Shapi
 | Crag | Pegasus | Neighbours grow twice as fast | Thunderbird | Griffin |
 | Jungle | Qilin | Eggs hatch twice as fast | Phoenix | |
 
+**Furred eggs** (after meeting 8) hatch on the lands nobody else calls home. Islands that had already met 8 get one free.
+
+| Land | Creature | Once grown | Friends | Rivals |
+|---|---|---|---|---|
+| Snowy wood | Kitsune: 1 tail, then 3, then 9 | Neighbours grow fond of each other twice as fast | Baku, caladrius | Fenrir |
+| Frostfield | Fenrir: wears a broken golden chain | Other rivals near it need no extra land | Frost dragon | Kitsune, jackalope |
+| Heath | Jackalope: its antlers grow with age | Snacks appear twice as often | Unicorn | Fenrir |
+| Hot spring | Baku: eats bad dreams | Neighbours stop minding their wishes | Kitsune, qilin | |
+
+None of them change the land, so they suit a crowded island. Only ice still has nobody living on it.
+
 Friends within 4 tiles make 2 more Wonder a minute each. Rivals within 3 tiles each need 2 more tiles of land.
 Fire and frost dragons are rivals too.
 
@@ -167,6 +178,7 @@ Each milestone ends in a playable build. It is finished when its "done when" is 
 | 0.5 (done) | Love | Natures, dates, courtship, mates, eggs that mix both parents, quarrels | Players plan their island around a couple |
 | 0.6 (done) | Combat | Arena, secret turns, the three moves, mates' joint attack, practice against the computer | Two very different teams both win about half the time |
 | 0.7 (done) | Multiplayer combat | Room codes and links, matches between two phones, reconnecting, rematches, ribbons | Two phones finish a match, and ask for another |
+| 0.7.5 (done) | More creatures | The furred egg, kitsune, Fenrir, jackalope and baku, four new snacks | Every new creature helps its neighbours in a way no other does |
 | 0.8 | Visits | Seeing a friend's island, love across islands, trading eggs | An egg hatches with parents from two islands |
 | 0.9 | The Book | A page per creature, family trees, clues to undiscovered ones, goals | A new player always knows something to try next |
 | 1.0 | Ancients | A few huge creatures, each needing the whole island to be right | Hatching one feels like finishing the game |
@@ -179,7 +191,7 @@ The same way as [Keepstone](https://github.com/RDswell/Keepstone), reusing what 
 
 - Plain JavaScript modules and one canvas. No build step, no accounts, hosted on GitHub Pages.
 - `src/sim.js`: all the rules. Never touches the page, so it runs in Node.
-- `src/art.js`, `src/beasts.js`: the creatures, drawn live in code.
+- `src/art.js`, `src/beasts.js`, `src/furry.js`: the creatures, drawn live in code.
 - `test/love.mjs`: every pairing courts, finds a home together and raises a little one.
 - `test/page.py` opens the real page and checks that time passes and an egg hatches.
 - `src/creatures.js`: every creature as data. A new one should need a table row and art, not new rules.
@@ -193,7 +205,7 @@ The same way as [Keepstone](https://github.com/RDswell/Keepstone), reusing what 
   `art/`. Players need neither.
 - `test/play.mjs`: scripted players that check every creature can hatch, every set of creatures the game
   asks for can fit, nobody gets stuck without an egg, and old saves still load.
-- `test/family.mjs`: a solver that finds homes for all twelve creatures at once, whatever wishes they hatch with.
+- `test/family.mjs`: a solver that finds homes for twelve different creatures at once, whatever wishes they hatch with.
 - `test/versus.mjs`: two pretend phones play whole matches while the link keeps dropping. `test/friend.py`: two real
   browsers do the same, tapping the real buttons.
 - `test/battle.mjs`: hundreds of matches between scripted teams, to catch any creature, couple or move that wins too

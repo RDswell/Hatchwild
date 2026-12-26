@@ -21,7 +21,7 @@ def render(job):
 
 only = sys.argv[1:]
 jobs = [(l, v, 0) for l in range(LANDS) for v in range(4)] + [(l, 0, 1) for l in range(LANDS)]
-extra = [(t, 0, 0) for t in range(12, 17)] + [(17, v, 0) for v in range(3)] + [(18, 0, 0)]
+extra = [(t, 0, 0) for t in range(12, 18)] + [(18, v, 0) for v in range(3)] + [(19, 0, 0)]
 with ThreadPoolExecutor(os.cpu_count()) as pool:
     if not only or 'land' in only:
         w, h = 216, 312
@@ -32,13 +32,13 @@ with ThreadPoolExecutor(os.cpu_count()) as pool:
         sheet.save('art/land.webp', quality=90, method=6)
     if not only or 'rest' in only:
         pics = dict(pool.map(render, extra))
-        eggs = Image.new('RGBA', (392 * 2 + 288 * 3, 352))
+        eggs = Image.new('RGBA', (392 * 2 + 288 * 4, 352))
         eggs.paste(pics[(12, 0, 0)], (0, 0)); eggs.paste(pics[(13, 0, 0)], (392, 0))
-        for i in range(3):
+        for i in range(4):
             eggs.paste(pics[(14 + i, 0, 0)], (784 + 288 * i, 0))
         eggs.save('art/eggs.webp', quality=92, method=6)
         sky = Image.new('RGBA', (640, 960))
         for i in range(3):
-            sky.paste(pics[(17, i, 0)], (0, 320 * i))
+            sky.paste(pics[(18, i, 0)], (0, 320 * i))
         sky.save('art/clouds.webp', quality=80, method=6)
-        pics[(18, 0, 0)].save('art/rock.webp', quality=86, method=6)
+        pics[(19, 0, 0)].save('art/rock.webp', quality=86, method=6)

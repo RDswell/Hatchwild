@@ -45,7 +45,7 @@ const SKIN = {
   forest: { hi: '#a6da5b', mid: '#4f9f45', lo: '#2c6a41', belly: '#f1ecb0', line: '#173a2c', wing: '#d7e86a', wing2: '#6fb046', horn: '#8a5a3a', eye: '#ffb03a', glow: '#b6ec6a' },
   griffin: { hi: '#e9b765', mid: '#c98a3c', lo: '#8f5527', belly: '#fff3dc', line: '#43230f', wing: '#f7ead2', wing2: '#a8703a', horn: '#fff', eye: '#ffcf3a', glow: '#ffd98a' },
 };
-const GLOW = { phoenix: '#ffb03d', thunderbird: '#a9a6ff', caladrius: '#fff2c0', unicorn: '#ffb3e0', kelpie: '#7fe0b0', pegasus: '#bfe0ff', qilin: '#8ff0c4' };
+const GLOW = { phoenix: '#ffb03d', thunderbird: '#a9a6ff', caladrius: '#fff2c0', unicorn: '#ffb3e0', kelpie: '#7fe0b0', pegasus: '#bfe0ff', qilin: '#8ff0c4', kitsune: '#9fe0ff', fenrir: '#cfe0ff', jackalope: '#ffe0a0', baku: '#e0b8ff' };
 export const glow = k => SKIN[k]?.glow || GLOW[k] || '#cbb7ff';
 // Little ones can take their body colours from one parent and their wings or mane from the other. A few are born in rare colours.
 const RARE = {
@@ -208,6 +208,10 @@ export function snack(g, kind, t = 0) {
   if (kind === 'dune') { g.beginPath(); g.moveTo(0, -9); g.bezierCurveTo(4, -5, 10, 0, 7, 6); g.bezierCurveTo(4, 11, -4, 11, -7, 6); g.bezierCurveTo(-10, 0, -4, -5, 0, -9); blob(g, '#ff9d3c', '#7a3413'); g.strokeStyle = '#ffd28a'; g.lineWidth = 1.5; for (const q of [-3.5, 0, 3.5]) { g.beginPath(); g.moveTo(q * .3, -4); g.quadraticCurveTo(q * 1.3, 2, q, 7); g.stroke(); } leaf(g, 0, -8, 8, 2.6, -.5, '#7fae4a'); }
   if (kind === 'crag') { g.beginPath(); g.ellipse(0, 2, 7.4, 8, 0, 0, TAU); blob(g, '#f2c14a', '#5e3a10'); g.beginPath(); g.moveTo(-8.6, -1); g.quadraticCurveTo(-7, -9, 0, -9); g.quadraticCurveTo(7, -9, 8.6, -1); g.quadraticCurveTo(0, 2.4, -8.6, -1); blob(g, '#a8703a', '#5e3a10'); g.beginPath(); g.moveTo(0, -9); g.lineTo(1, -12.500); g.stroke(); oval(g, -2.600, 4, 1.500, 2.800, '#fff0b5'); }
   if (kind === 'meadow') { g.strokeStyle = '#3f8a3a'; g.lineWidth = 2.4; g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(1, 6, -2, 10); g.stroke(); g.lineWidth = 1.800; for (const a of [-1.57, .15, 2.99]) { const x = Math.cos(a) * 5.200, z = Math.sin(a) * 5.200 - 1; g.beginPath(); g.ellipse(x, z, 4.900, 4.600, a, 0, TAU); blob(g, '#8fdc62', '#2c6330'); } oval(g, 0, -1, 2.800, 2.600, '#ffcf45'); }
+  if (kind === 'truffle') { g.beginPath(); g.moveTo(-3, 2); g.quadraticCurveTo(-3.6, 9, -4.4, 10); g.lineTo(4.4, 10); g.quadraticCurveTo(3.4, 8, 3, 2); blob(g, '#fff4e2', '#4a2f5c'); g.beginPath(); g.moveTo(-9.5, 2); g.quadraticCurveTo(-9, -9, 0, -9.5); g.quadraticCurveTo(9, -9, 9.5, 2); g.quadraticCurveTo(0, 5.4, -9.5, 2); blob(g, '#a98bd0', '#4a2f5c'); for (const [x, z, q] of [[-4, -3, 1.9], [3, -5, 1.6], [4.6, 0, 1.3]]) oval(g, x, z, q, q, '#f4ecff'); }
+  if (kind === 'bone') { g.rotate(-.6); g.beginPath(); g.moveTo(-6, -2.4); g.arc(-8, -4, 3.4, .6, 4.2, true); g.arc(-8, 4, 3.4, 2, 5.7, true); g.lineTo(6, 2.4); g.arc(8, 4, 3.4, 3.7, 1, true); g.arc(8, -4, 3.4, 5.3, 2.5, true); g.closePath(); blob(g, '#fff6e2', '#5a3d2c'); g.strokeStyle = '#d9bd94'; g.lineWidth = 1.4; g.beginPath(); g.moveTo(-4, 1); g.lineTo(5, 1); g.stroke(); }
+  if (kind === 'carrot') { g.rotate(.45); g.beginPath(); g.moveTo(-5, -4); g.quadraticCurveTo(0, -7.5, 5, -4); g.quadraticCurveTo(4.4, 5, 0, 12); g.quadraticCurveTo(-4.4, 5, -5, -4); blob(g, '#ff9240', '#7a2f13'); g.strokeStyle = '#d9641f'; g.lineWidth = 1.3; for (const z of [-1, 3, 6.5]) { g.beginPath(); g.moveTo(-3 + z * .2, z); g.lineTo(.4, z + .8); g.stroke(); } for (const a of [-2.2, -1.57, -.95]) leaf(g, 0, -5, 9, 2.6, a, '#7fc04a'); }
+  if (kind === 'blossom') { for (let i = 0; i < 6; i++) { const a = i * TAU / 6 - .5; g.beginPath(); g.ellipse(Math.cos(a) * 5, Math.sin(a) * 4 + 1, 5, 3.3, a, 0, TAU); blob(g, i % 2 ? '#ffc0ea' : '#e3a8ff', '#5a2f78'); } oval(g, 0, 1, 3.4, 3, '#fff0a8'); }
   if (kind === 'forest') { g.beginPath(); for (let i = 0; i < 10; i++) { const a = i * TAU / 10 - Math.PI / 2, q = i % 2 ? 5.4 : 10; g.lineTo(Math.cos(a) * q, Math.sin(a) * q); } g.closePath(); g.lineWidth = 3; blob(g, '#ffd23f', '#7a4a12'); oval(g, -1.6, -2, 2, 1.7, '#fff3b8'); }
   g.restore();
 }
@@ -217,7 +221,7 @@ export function nest(g) { g.drawImage(halo('#1c0a3a'), -27, -10, 58, 23); oval(g
 export function nestFront(g) { if (pics.eggs) g.drawImage(pics.eggs, 392, 0, 392, 280, -28, -22, 56, 40); }
 
 const shell = (type, asleep) => made('egg' + type + !!asleep, 288, 352, (g, w, h) => {
-  const love = type === 'love', x = 784 + 288 * ['dragon', 'feather', 'hoof'].indexOf(love ? 'feather' : type); if (!pics.eggs) { oval(g, 144, 190, 96, 124, '#ffe6c8'); return; } g.drawImage(pics.eggs, x, 0, w, h, 0, 0, w, h);
+  const love = type === 'love', x = 784 + 288 * ['dragon', 'feather', 'hoof', 'fur'].indexOf(love ? 'feather' : type); if (!pics.eggs) { oval(g, 144, 190, 96, 124, '#ffe6c8'); return; } g.drawImage(pics.eggs, x, 0, w, h, 0, 0, w, h);
   if (love) { // laid on the island: rosy, with little hearts
     g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgba(255,120,168,.5)'; g.fillRect(0, 0, w, h); const r = rng(4); for (const [a, b, q] of [[100, 120, 15], [178, 96, 12], [150, 176, 19], [82, 208, 14], [208, 214, 16], [142, 256, 13], [138, 62, 9]]) { g.save(); g.translate(a, b); g.rotate((r() - .5) * .6); g.fillStyle = 'rgba(255,246,250,.92)'; g.beginPath(); g.moveTo(0, q); g.bezierCurveTo(-q * 2, -q * .3, -q, -q * 1.5, 0, -q * .4); g.bezierCurveTo(q, -q * 1.5, q * 2, -q * .3, 0, q); g.fill(); g.restore(); }
   }
