@@ -407,7 +407,7 @@ function tap(px, py) {
   if (k && !over) { const a = life.call(s, k); if (a) { sfx('voice', a.kind); view.fx({ type: 'heart', a }, s); say(`${s.nests.find(n => n.id === a.id).name} is coming for the ${SNACKS[k.kind]}.`, 3); } else { sfx('no'); say('Nobody is in the mood for a snack just now.'); } return; }
   if (watch && !over) { watch = false; document.body.classList.remove('watch'); said = null; hint(); return; }
   const n = over || view.nestAtPoint(s, life, px, py) || (t && G.nestAt(s, t.x, t.y));
-  if (n) { if (n.kind) { const a = life.of(n); if (a) { life.greet(a); if (a.act !== 'nap') sfx('voice', n.kind); } } else if (G.warmEgg(s, n)) { view.nudge(n); sfx('warm'); const [x, y] = iso(n.x, n.y); view.float(x + (Math.random() - .5) * 20, y - 52, 'Warmer!'); if (sel === n || s.laid === 1) return sheet(); } else sfx('tap'); if (watch) return; return pick(n); }
+  if (n) { if (n.kind) { const a = life.of(n); if (a) { life.greet(a); if (a.act !== 'nap') sfx('voice', n.kind); } } else if (G.warmEgg(s, n)) { view.nudge(n); sfx('warm'); const [x, y] = iso(n.x, n.y); view.float(x + (Math.random() - .5) * 20, y - 52, 'Hatching!'); if (sel === n || s.laid === 1) return sheet(); } else sfx('tap'); if (watch) return; return pick(n); }
   if (t && !(tile && tile.x === t.x && tile.y === t.y)) { sel = null; tile = t; sfx('tap'); sheet(); } else clearSel();
 }
 addEventListener('keydown', e => {
