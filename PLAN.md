@@ -136,6 +136,28 @@ wear one magic amulet: choose a jewel, then raise it from bronze to silver to go
 - **Changing** to another jewel costs 60 Wonder and keeps the level. If a creature leaves, all of its amulet's Wonder comes back.
 - **Fair play:** amulets can be seen in matches and on visits, but give no strength there.
 
+## The Book
+
+Three pages: **Goals**, **Creatures** and **Lands**.
+
+- **Goals:** 24, in six chapters of four. Each pays 10 to 200 Wonder, once. They count by themselves, with nothing to
+  collect. Islands from before the goals get credit for what they have done, as far as the game kept count.
+- **Keepsakes:** finishing a chapter puts something lasting on the island, seen by visitors too. Each can be put away.
+
+| Chapter | Goals | Keepsake |
+|---|---|---|
+| First steps | Hatch, 3 snacks, a heart, one grown | Paper lanterns |
+| A full island | Four dragons, meet 8, all the land, twelve content | Rainbow |
+| Love | A date, mates, a love egg, a grandchild | Butterflies |
+| Friendly matches | Play, win Keen, win Fierce, 5 ribbons on one creature | Pennants |
+| Treasures | Bronze, silver and gold amulets, 120 Wonder a minute | Northern lights |
+| Friends afar | A match with a friend, a visit, an egg swap, a couple from two islands | Shooting stars |
+
+- **Creatures:** each has a page with its three ages, home, power, snack, wishes, friends and rivals. Until it is found, the
+  page gives clues to its egg and land.
+- **Family trees:** grandparents, parents, mate and little ones, including those who live far away.
+- **Always something to try:** when nothing on the island needs you, the hint names the next goal.
+
 ## Combat
 
 Friendly matches, **three against three**, tapped from the flag at the top. Against the computer or a
@@ -212,7 +234,7 @@ Each milestone ends in a playable build. It is finished when its "done when" is 
 | 0.7.6 (done) | Better looking, again | Rounded, lit creatures with real shadows, moving water with foam and reflections, lands that blend, drifting cloud shadows, stars | Creatures look as if they stand on the land, not in front of it |
 | 0.8 (done) | Visits | Seeing a friend's island, love across islands, trading eggs | An egg hatches with parents from two islands |
 | 0.8.5 (done) | Amulets | Five jewels in bronze, silver and gold for grown creatures | A full island still has something to save for |
-| 0.9 | The Book | A page per creature, family trees, clues to undiscovered ones, goals | A new player always knows something to try next |
+| 0.9 (done) | The Book | A page per creature, family trees, clues to undiscovered ones, goals | A new player always knows something to try next |
 | 1.0 | Ancients | A few huge creatures, each needing the whole island to be right | Hatching one feels like finishing the game |
 
 After each milestone: play it, write down the three most boring or confusing moments, and fix those first.
@@ -236,6 +258,7 @@ The same way as [Keepstone](https://github.com/RDswell/Keepstone), reusing what 
   loaded only to play a friend. `src/versus.js`: what the phones tell each other; never touches the page.
 - `src/afar.js`: visits: what a guest may see, love between islands, swapping eggs; never touches the page.
   `src/visit.js`: a visit on screen.
+- `src/goals.js`: goals, chapters and families; never touches the page. `src/keepsakes.js`: draws the keepsakes.
 - `src/gems.js`: draws the amulets.
 - `src/carry.js`: packs an island into a link.
 - `tools/bake.c`: a small ray marcher that renders land, eggs, nests, clouds and rock; `tools/bake.py` packs them into
@@ -243,6 +266,7 @@ The same way as [Keepstone](https://github.com/RDswell/Keepstone), reusing what 
 - `test/play.mjs`: scripted players that check every creature can hatch, every set of creatures the game
   asks for can fit, nobody gets stuck without an egg, and old saves still load.
 - `test/family.mjs`: a solver that finds homes for twelve different creatures at once, whatever wishes they hatch with.
+- `test/goals.mjs`: every goal can be reached and pays once.
 - `test/amulets.mjs`: every jewel at every level, and that none of them helps in a match.
 - `test/afar.mjs`: 30 visits with dates and swaps while the link keeps dropping. `test/visit.py`: a whole visit between two
   real browsers.

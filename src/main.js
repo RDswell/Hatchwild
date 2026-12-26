@@ -11,6 +11,8 @@ import { Visit } from './visit.js';
 import { Link, cleanCode, goodCode } from './net.js';
 import { pack, unpack } from './carry.js';
 import { gem } from './gems.js';
+import * as Goals from './goals.js';
+import * as Keep from './keepsakes.js';
 import { Sound } from './sound.js';
 import { LAND, LAND_NAME, LAND_PLURAL, LAND_HOW, CREATURES, JEWELS, KINDS, DRAGONS, FAMILY, EGGS, EGG_TYPES, WISHES, SNACKS, STAGES, LEVELS, RARE, OPPOSITE } from './creatures.js';
 
@@ -97,7 +99,7 @@ function more(n) {
   const c = CREATURES[n.kind], f = features(n), kids = G.children(s, n), mate = G.partner(s, n) || G.afar(s, n); let sure = false, sure2 = false;
   show(portrait(n.kind, n.stage, 130, 130, { genes: n.genes, gem: n.gem }), el('h1', { textContent: n.name }), el('p', { textContent: `${n.stage === 2 ? 'It' : 'Once grown, it'} ${c.does}. Loves ${plural(SNACKS[c.snack])}.` }), f.length ? el('p', { textContent: `Has ${say3(f)}.` }) : null, n.ribbons ? el('p', { textContent: `Has won ${n.ribbons} ${n.ribbons === 1 ? 'ribbon' : 'ribbons'} in friendly matches.` }) : null, n.gem ? el('p', { textContent: `Wears a ${gemName(n)} in ${METAL[n.gem.level - 1]}.` }) : null,
     n.parents ? el('p', { textContent: `Child of ${n.parents.map(id => G.nameOf(s, id)).join(' and ')}.` }) : null, kids.length ? el('p', { textContent: `Parent of ${say3(kids.map(k => k.name))}.` }) : null,
-    btn('Rename', () => { hide(); sel = n; naming = true; sheet(true); }), mate ? btn(`Stay friends with ${mate.name}`, b => { if (!sure) { sure = true; b.textContent = 'Tap again: they will no longer be a couple'; return; } if (mate.uid) { mate.level = 1; mate.love = 1; } else G.part(s, n, mate); keep(); hide(); pick(n); }) : null,
+    btn('Family', () => treeCard(n, () => more(n))), btn('Rename', () => { hide(); sel = n; naming = true; sheet(true); }), mate ? btn(`Stay friends with ${mate.name}`, b => { if (!sure) { sure = true; b.textContent = 'Tap again: they will no longer be a couple'; return; } if (mate.uid) { mate.level = 1; mate.love = 1; } else G.part(s, n, mate); keep(); hide(); pick(n); }) : null,
     btn('Say goodbye', b => { if (!sure2) { sure2 = true; b.textContent = `Tap again: ${n.name} leaves for good, with ${G.GOODBYE} Wonder as thanks${n.gem ? `, and ${G.gemWorth(n)} for its amulet` : ''}`; return; } const a = life.of(n); if (a) view.burst(a.x, a.y, A.glow(n.kind), 30, 40); G.goodbye(s, n); sfx('flap'); clearSel(); keep(); hide(); say(`${n.name} has set off to live on another island.`, 6); }), btn('Close', hide, 'go'));
   $('card').querySelector('canvas').className = 'mid';
 }
@@ -124,11 +126,60 @@ function returned(r, head = 'Welcome back') {
   if (lines.length) later(() => show(el('h1', { textContent: head }), ...lines.map(t => el('p', { textContent: t })), btn('See the island', hide, 'go')));
   for (const e of r.events) if (e.type === 'egg') later(() => newEggs(e.t)); if (r.events.some(e => e.type === 'won')) later(won); if (r.events.some(e => e.type === 'family')) later(family);
 }
-function book() {
-  const cards = t => KINDS.filter(k => CREATURES[k].egg === t).map(k => { const c = CREATURES[k], f = s.found[k]; return el('div', {}, portrait(k, 2, 150, 110, { dark: !f }), el('b', { textContent: f ? c.name : 'Not found yet' }), el('p', { textContent: f ? `Hatches on ${LAND_PLURAL[c.land]}. Grown, it ${c.does}. Loves ${plural(SNACKS[c.snack])}.${c.friends.length ? ` Friends: ${c.friends.map(low).join(', ')}.` : ''}${c.rivals.length ? ` Rivals: ${c.rivals.map(low).join(', ')}.` : ''}` : c.clue })); });
-  const grid = el('div', { className: 'lands' }, el('em'), ...['Cold', 'Mild', 'Hot'].map(t => el('b', { textContent: t })));
-  [3, 0, 1, 2].forEach(w => grid.append(el('em', { textContent: ['Low, dry', 'Low, damp', 'Flooded', 'High'][w] }), ...LAND[w].map(l => el('span', {}, landPic(l), LAND_NAME[l]))));
-  show(el('h1', { textContent: 'Book of creatures' }), el('p', { textContent: 'Friends within 4 tiles of each other make more Wonder. Rivals within 3 tiles need 2 more tiles of land.' }), ...EGG_TYPES.flatMap(t => [el('h2', { textContent: `${EGGS[t].name}s` }), el('div', { className: 'book' }, ...cards(t))]), el('h2', { textContent: 'Kinds of land' }), grid, btn('Close', hide, 'go'));
+// ---- the Book ----
+let page = 'goals';
+const tabs = () => el('div', { className: 'tabs', role: 'tablist' }, ...[['goals', 'Goals'], ['kinds', 'Creatures'], ['lands', 'Lands']].map(([k, t]) => { const b = btn(t, () => { sfx('tap'); book(k); }); b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', k === page); return b; }));
+function giftPic(kind, on = true) { // a small view of a keepsake
+  const c = el('canvas', { width: 160, height: 120 }), g = c.getContext('2d'), l = g.createLinearGradient(0, 0, 0, 120), one = { [kind]: true }; l.addColorStop(0, '#4a4aa8'); l.addColorStop(1, '#c983bd'); g.fillStyle = l; g.fillRect(0, 0, 160, 120); g.save();
+  if (kind === 'rainbow') { g.translate(-10, 8); Keep.sky(g, 160, 150, 0, one); } else if (kind === 'aurora') Keep.sky(g, 160, 230, 3, one); else if (kind === 'comets') { g.translate(10, 14); Keep.sky(g, 160, 190, .55, one); } else { g.translate(80, 62); g.scale(1.5, 1.5); if (kind === 'pennants') { g.translate(0, 26); Keep.behind(g, 3, 0, one); } else { g.translate(0, kind === 'lanterns' ? 24 : 6); Keep.above(g, 2, 2, one); } } g.restore();
+  if (!on) { g.globalCompositeOperation = 'saturation'; g.fillStyle = '#888'; g.fillRect(0, 0, 160, 120); g.globalCompositeOperation = 'source-over'; g.fillStyle = '#38275fb0'; g.fillRect(0, 0, 160, 120); } return c;
+}
+function book(which = page) {
+  page = ['goals', 'kinds', 'lands'].includes(which) ? which : 'goals'; const kids = page === 'goals' ? goalPage() : page === 'kinds' ? kindPage() : landPage();
+  show(el('h1', { textContent: 'The Book' }), tabs(), ...kids, btn('Close', hide, 'go'));
+}
+function goalPage() {
+  const now = Goals.next(s), done = Goals.GOALS.filter(g => Goals.reached(s, g)).length;
+  return [el('p', { textContent: now ? `${done} of ${Goals.GOALS.length} goals reached. Finish a chapter to earn a keepsake for your island.` : 'Every goal reached. What a keeper you are!' }), ...Goals.CHAPTERS.map(c => {
+    const all = Goals.finished(s, c), shown = s.shows[c.gift], pic = giftPic(c.gift, all), flip = all ? btn(shown ? 'Put away' : 'Show it', () => { s.shows[c.gift] = !s.shows[c.gift]; sfx('tap'); keep(); const y = $('card').scrollTop; book('goals'); $('card').scrollTop = y; }) : null;
+    return el('section', { className: 'chapter' }, el('div', { className: 'gift' }, pic, el('span', {}, el('h2', { textContent: c.name }), el('p', { textContent: all ? `Keepsake: ${c.giftName.toLowerCase()}.` : `Earns ${c.giftName.toLowerCase()}.` })), flip), ...c.goals.map(g => {
+      const ok = Goals.reached(s, g), n = Goals.progress(s, g), bar = el('i'); bar.style.width = n / g.of * 100 + '%'; const star = el('b', { innerHTML: ok ? '<svg viewBox="0 0 24 24" class="tick"><path d="M5 13l5 5L20 7"/></svg>' : `${STAR}${g.pay}` }); star.setAttribute('aria-label', ok ? 'Reached' : `Pays ${g.pay} Wonder`);
+      return el('div', { className: 'goal' + (ok ? ' done' : now?.g === g ? ' now' : '') }, el('span', {}, el('b', { textContent: g.text }), ok ? null : el('p', { textContent: g.how }), !ok && g.of > 1 ? el('em', {}, bar) : null, !ok && g.of > 1 ? el('small', { textContent: `${n} of ${g.of}` }) : null), star); }));
+  })];
+}
+const STAGE_WORD = ['Hatchling', 'Young', 'Grown'];
+function kindPage() {
+  const cards = t => KINDS.filter(k => CREATURES[k].egg === t).map(k => { const f = s.found[k], here = s.nests.filter(n => n.kind === k).length, b = btn('', () => { sfx('tap'); kindCard(k); }); b.className = 'card'; b.append(portrait(k, 2, 150, 110, { dark: !f }), el('b', { textContent: f ? CREATURES[k].name : 'Not found yet' }), el('p', { textContent: f ? here ? `${here === 1 ? 'One lives' : here + ' live'} here` : 'None here now' : CREATURES[k].clue })); return b; });
+  return [el('p', { textContent: `You have met ${G.met(s)} of ${KINDS.length}. Tap one to read about it.` }), ...EGG_TYPES.flatMap(t => [el('h2', { textContent: `${EGGS[t].name}s` }), G.unlocked(s, t) || KINDS.some(k => CREATURES[k].egg === t && s.found[k]) ? null : el('p', { textContent: `Meet ${EGGS[t].find - G.met(s)} more to unlock these.` }), el('div', { className: 'book' }, ...cards(t))])].filter(Boolean);
+}
+// A page for one kind of creature. Before it is found, only clues.
+const metOf = l => { const m = l.filter(x => s.found[x]).map(low), n = l.length - m.length; return say3([...m, ...n ? [n === 1 ? `${m.length ? 'one' : 'someone'} you have not met` : `${['', '', 'two', 'three'][n] || n} you have not met`] : []]); };
+function kindCard(k) {
+  const c = CREATURES[k], f = s.found[k], back = () => book('kinds'), list = KINDS.filter(x => s.found[x]), i = list.indexOf(k), turn = d => btn(d < 0 ? 'Previous' : 'Next', () => { sfx('tap'); kindCard(list[(i + d + list.length) % list.length]); });
+  const say1 = (b, t) => el('p', {}, el('b', { textContent: b + ' ' }), t), look = [0, 1, 2].map(st => el('div', {}, portrait(k, st, 84, 84, { dark: !f }), el('small', { textContent: STAGE_WORD[st] })));
+  if (!f) { const land = c.land, w = LAND.findIndex(r => r.includes(land)), t = LAND[w].indexOf(land); return show(el('h1', { textContent: 'Not found yet' }), el('div', { className: 'ages' }, ...look), el('p', { textContent: c.clue }), say1('Its egg:', `${EGGS[c.egg].name}${G.unlocked(s, c.egg) ? '.' : `, once you have met ${EGGS[c.egg].find} creatures.`}`), say1('Another clue:', `the land is ${['cold', 'mild', 'hot'][t]} and ${['low and dry', 'low and damp', 'flooded', 'high'][w]}.`), btn('Back to the Book', back, 'go')); }
+  const here = s.nests.filter(n => n.kind === k);
+  show(el('h1', { textContent: c.name }), el('div', { className: 'ages' }, ...look), say1('Home:', `hatches from a ${EGGS[c.egg].name.toLowerCase()} on ${LAND_PLURAL[c.land]}. It needs ${G.HOME.join(', then ')} tiles of it nearby as it grows.`), say1('Once grown:', `it ${c.does}.`), say1('Favourite snack:', `${plural(SNACKS[c.snack])}.`), c.wishes ? say1('May wish for:', `${c.wishes.map(w => WISHES[w]).join(', or ')}.`) : null, c.friends.length ? say1('Friends:', `${metOf(c.friends)}.`) : null, c.rivals.length ? say1('Rivals:', `${metOf(c.rivals)}.`) : null,
+    here.length ? el('h2', { textContent: 'On your island' }) : null, here.length ? el('div', { className: 'crew' }, ...here.map(n => { const b = btn('', () => { sfx('tap'); treeCard(n, () => kindCard(k)); }); b.append(portrait(k, n.stage, 62, 62, { genes: n.genes, gem: n.gem }), el('b', { textContent: n.name })); return b; })) : null,
+    list.length > 1 ? el('div', { className: 'two' }, turn(-1), turn(1)) : null, btn('Back to the Book', back, 'go'));
+}
+// The family of one creature: grandparents, parents, its mate, and its little ones
+function treeCard(n, back = hide) {
+  const f = Goals.family(s, n), me = { id: n.id, name: n.name, kind: n.kind, stage: n.stage, genes: n.genes, gem: n.gem, here: true }, row = (t, l) => l.length ? el('div', { className: 'gen' }, el('small', { textContent: t }), el('div', {}, ...l.map(m => { const go = m.here && m.id !== n.id && s.nests.find(x => x.id === m.id), b = btn('', () => { if (go) { sfx('tap'); treeCard(go, back); } }); b.append(portrait(m.kind, m.stage, 64, 64, { genes: m.genes, gem: m.gem }), el('b', { textContent: m.name }), ...m.here ? [] : [el('small', { textContent: 'far away' })]); b.disabled = !go; if (m.id === n.id) b.className = 'me'; return b; }))) : null;
+  const alone = !f.parents.length && !f.kids.length && !f.mate; show(el('h1', { textContent: `${n.name}’s family` }), row('Grandparents', f.grand), row('Parents', f.parents), row(f.mate ? 'Together' : ' ', f.mate ? [me, f.mate] : [me]), row(f.kids.length === 1 ? 'Little one' : 'Little ones', f.kids), alone ? el('p', { textContent: `${n.name} came from a wild egg. ${n.stage === 2 ? 'A few dates could be the start of a family.' : 'Once grown, it can start a family of its own.'}` }) : null, btn('Back', back, 'go'));
+}
+function landPage() {
+  const grid = el('div', { className: 'lands' }, el('em'), ...['Cold', 'Mild', 'Hot'].map(t => el('b', { textContent: t }))); [3, 0, 1, 2].forEach(w => grid.append(el('em', { textContent: ['Low, dry', 'Low, damp', 'Flooded', 'High'][w] }), ...LAND[w].map(l => el('span', {}, landPic(l), LAND_NAME[l]))));
+  return [el('p', { textContent: 'Raise, wet and warm the ground to make each kind of land. Friends within 4 tiles of each other make more Wonder. Rivals within 3 tiles need 2 more tiles of land.' }), grid];
+}
+// Goals that have just been reached: a small notice, and a card for a finished chapter
+let noticeT = 0;
+function notice(title, text) { const b = $('notice'); b.replaceChildren(el('b', { textContent: title }), el('span', { textContent: text })); b.hidden = false; b.classList.remove('in'); void b.offsetWidth; b.classList.add('in'); clearTimeout(noticeT); noticeT = setTimeout(() => { b.hidden = true; }, 6500); }
+function goalsNow() {
+  const r = Goals.check(s); if (!r.goals.length) return; keep(); bars(); const [g] = r.goals, many = r.goals.length;
+  setTimeout(() => { sfx('content'); if (many > 1) notice(`${many} goals reached!`, `+${r.wonder} Wonder. See them in the Book.`); else notice('Goal reached!', `${g.text}. +${g.pay} Wonder`); }, r.goals.some(g => g.id === 'hatch') ? 2600 : 500);
+  if (r.chapters.length === 1) setTimeout(() => later(() => { const [c] = r.chapters, p = giftPic(c.gift); p.className = 'giftbig'; sfx('won'); show(p, el('h1', { textContent: c.giftName }), el('p', { textContent: `You finished the chapter “${c.name}”. ${c.giftName} ${c.gift === 'rainbow' ? 'is' : 'are'} your keepsake, and ${c.gift === 'rainbow' ? 'shines' : 'can be seen'} over your island from now on.` }), btn('Lovely', hide, 'go'), btn('See the goals', () => { queue.unshift(() => book('goals')); hide(); })); }), 3200);
+  else if (r.chapters.length) setTimeout(() => later(() => { sfx('won'); show(el('h1', { textContent: 'Keepsakes' }), el('div', { className: 'book' }, ...r.chapters.map(c => el('div', {}, giftPic(c.gift), el('b', { textContent: c.giftName })))), el('p', { textContent: `The Book now has goals, and you have already reached ${Goals.GOALS.filter(g => Goals.reached(s, g)).length} of them. These keepsakes for finished chapters are on your island now.` }), btn('Lovely', hide, 'go')); }), 1500);
 }
 // ---- friendly matches ----
 const kit = { el, btn, portrait, sfx: (...a) => sfx(...a), eggPic, eggName, title, features, say3, svg: p => `<svg viewBox="0 0 24 24">${p}</svg>`, get seen() { return s.matches > 0 || this.done; }, set seen(v) { this.done = v; } };
@@ -209,7 +260,7 @@ function startMatch(foe, pal) {
   $('veil').hidden = true; clearSel(); setTool('look', true); keep(); homeNews = s.wonder; missed = [];
   fight = new Fight(kit, $('map'), view.d, [team, foe.team], foe.keeper, skill, pal ? pal.seed : s.seed * 5 + s.matches * 31 + 1, (over, m) => {
     fight.close(); const rest = endFight(); if (!over) { part(); return rest(); }
-    const w = over.win, prize = G.matchDone(s, ids, w, pal ? 1 : skill), names = ids.filter(id => s.nests.some(n => n.id === id)).map(id => G.nameOf(s, id)); keep(); sfx(w === 0 ? 'won' : 'lose');
+    if (pal) s.paired++; const w = over.win, prize = G.matchDone(s, ids, w, pal ? 1 : skill), names = ids.filter(id => s.nests.some(n => n.id === id)).map(id => G.nameOf(s, id)); keep(); sfx(w === 0 ? 'won' : 'lose');
     const note = el('p', { role: 'status' }), more = btn('Play again', () => { if (!pal) { hide(); return matchCard(); } if (friend !== me) return; more.disabled = true; note.textContent = 'Waiting for your friend…'; me.again(); });
     if (pal) { me.note = (t, gone) => { note.textContent = t; if (gone) more.disabled = true; }; if (friend !== me) me.note('Your friend has gone home.', true); else if (me.keen) me.note('Your friend wants to play again.'); }
     show(el('div', { className: 'foe' + (w === 1 ? '' : ' ours') }, ...(w === 1 ? foe.team : team).map(u => portrait(u.kind, 2, 86, 86, { genes: u.genes, gem: u.gem }))), el('h1', { textContent: w === 0 ? 'You won!' : w === 1 ? `${pal ? 'Your friend' : foe.keeper.split(' of ')[0]} won` : 'A draw!' }), el('p', { textContent: `${m.points[0]} points to ${m.points[1]}${over.why === 'tired' ? ', with one side all worn out' : w >= 0 && m.points[0] === m.points[1] ? ', and the winners had more energy left' : ''}. ${w === 0 && names.length ? `A ribbon for ${say3(names)}.` : 'Everyone shook paws, hooves and claws.'}` }), el('p', { textContent: `+${prize} Wonder` }), pal ? note : null, more, btn('Back to the island', hide, 'go')); queue.push(rest);
@@ -362,7 +413,7 @@ const choice = () => EGG_TYPES.some(t => t !== 'dragon' && G.unlocked(s, t));
 $('egg').onclick = () => { wake(); const have = heldKinds(); if (place && !place.moving) { sfx('tap'); clearSel(); } else if (have.length === 1) { sfx('tap'); startPlace(null, have[0]); } else if (choice() || have.length) { sfx('tap'); nursery(); } else if (G.buyEgg(s)) { sfx('buy'); keep(); startPlace(); } else { sfx('no'); say(`A new egg costs ${G.eggCost(s)} Wonder. Content creatures make it.`); } bars(); };
 $('land').onclick = () => { wake(); if (G.buyLand(s)) { sfx('buy'); fit(); keep(); } else { sfx('no'); say(`More land costs ${G.landCost(s)} Wonder. Content creatures make it.`); } bars(); };
 $('undo').onclick = () => { wake(); const o = undo.pop(); if (o) { G.reshape(s, o); sfx('undo'); keep(); } else sfx('no'); bars(); };
-$('book').onclick = () => { wake(); sfx('tap'); book(); }; $('menu').onclick = () => { wake(); sfx('tap'); menu(); };
+$('book').onclick = () => { wake(); sfx('tap'); book(); }; $('notice').onclick = () => { $('notice').hidden = true; if (!fight && $('veil').hidden) book('goals'); }; $('menu').onclick = () => { wake(); sfx('tap'); menu(); };
 $('veil').onclick = e => { if (e.target === $('veil') && !friend) hide(); };
 let barKey = '';
 function bars() {
@@ -399,6 +450,7 @@ function hint() {
     else if (left.length && !young) t = `${G.eggCost(s, next) - Math.floor(s.wonder)} more Wonder for ${egg}. Meanwhile, make room for whoever comes next.`;
     else if (!left.length && !(s.won && s.family)) { const kinds = s.won ? KINDS : DRAGONS, well = G.settled(s).length, k = kinds.find(k => !s.nests.some(n => n.kind === k && n.stage === 2)), n = s.nests.find(n => n.kind === k); if (n) { t = s.won ? `Everyone is found! ${well} of ${FAMILY} different creatures are grown and content. ${n.name} is still growing.` : `All four found! Keep them content until everyone is grown. ${n.name} is still growing.`; go = () => pick(n); } }
   }
+  if (!t && !place && !watch) { const now = Goals.next(s); if (now) { t = `Next goal: ${now.g.text[0].toLowerCase()}${now.g.text.slice(1)}. Tap for more.`; go = () => book('goals'); } } // there is always something to try next
   hintGo = go; if ($('hint').textContent !== t) $('hint').textContent = t; $('hint').hidden = !t;
 }
 $('hint').onclick = () => { wake(); hintGo?.(); };
@@ -496,7 +548,7 @@ function frame(ms) {
   if (o && !$('sheet').hidden) { const [a, b] = iso(o.x, o.y); up = Math.max(0, view.toScreen(a, b)[1] + view.shift + 40 * view.cam.z - $('sheet').getBoundingClientRect().top); }
   if (!stroke && !drag && !pinch) view.shift += (up - view.shift) * (view.calm ? 1 : Math.min(1, dt * 9));
   view.draw(s, { life, sel, tile, place, hover: $('veil').hidden ? hover : null }, clock, dt);
-  if ((slow += dt) > .25) { slow = 0; if (place) survey(); bars(); sheet(); hint(); if (clock - saved > 10) keep(); } requestAnimationFrame(frame);
+  if ((slow += dt) > .25) { slow = 0; goalsNow(); if (place) survey(); bars(); sheet(); hint(); if (clock - saved > 10) keep(); } requestAnimationFrame(frame);
 }
 function begin(game) { s = game; isle(s); place = before = resume = null; life = new Life(); life.still = view.calm; undo = []; view.was = []; view.pop = []; view.bits = []; barKey = ''; said = null; setTool('look', true); clearSel(); fit(); bars(); hint(); last = Date.now(); }
 addEventListener('resize', () => { if (fight) { view.w = innerWidth; view.h = innerHeight; fit(); return fight.size(); } view.resize(); before = resume = null; fit(); });

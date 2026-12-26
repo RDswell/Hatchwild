@@ -1,1 +1,1 @@
-{"name":"hatchwild","version":"0.8.5","private":true,"type":"module","license":"GPL-3.0-only","scripts":{"test":"node test/play.mjs && node test/family.mjs && node test/love.mjs && node test/battle.mjs && node test/versus.mjs && node test/afar.mjs && node test/amulets.mjs"}}
+{"name":"hatchwild","version":"0.9.0","private":true,"type":"module","license":"GPL-3.0-only","scripts":{"test":"node test/play.mjs && node test/family.mjs && node test/love.mjs && node test/battle.mjs && node test/versus.mjs && node test/afar.mjs && node test/amulets.mjs && node test/goals.mjs"}}

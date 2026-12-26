@@ -20,12 +20,12 @@ const mateOf = (s, n) => { const m = G.partner(s, n); return m ? uid(s, m.id) : 
 
 // ---- what a visitor sees ----
 export function snapshot(s) {
-  return { size: s.size, seed: s.seed, isle: isle(s), high: s.high, wet: s.wet, temp: s.temp, bonds: s.bonds.filter(l => l.level >= 2).map(l => ({ a: l.a, b: l.b, level: l.level, quarrel: l.quarrel })), snacks: s.snacks.map(k => ({ id: k.id, x: k.x, y: k.y, kind: k.kind })),
+  return { size: s.size, seed: s.seed, isle: isle(s), shows: s.shows, high: s.high, wet: s.wet, temp: s.temp, bonds: s.bonds.filter(l => l.level >= 2).map(l => ({ a: l.a, b: l.b, level: l.level, quarrel: l.quarrel })), snacks: s.snacks.map(k => ({ id: k.id, x: k.x, y: k.y, kind: k.kind })),
     nests: s.nests.map(n => ({ id: n.id, x: n.x, y: n.y, kind: n.kind, stage: n.stage, name: n.name, p: Math.round(n.p / (n.need || G.GROW[n.stage] || 1) * 10) / 10, temper: n.temper, genes: n.genes, gem: n.gem, ribbons: n.ribbons, ok: n.kind ? G.home(s, n).ok : undefined, egg: n.kind ? undefined : G.isHeir(n.egg) ? { kinds: n.egg.kinds, want: n.egg.want } : n.egg, uid: uid(s, n.id), kin: (n.parents || []).map(id => uid(s, id)), mate: n.kind ? mateOf(s, n) : null })) };
 }
 export function cleanIsle(o) {
   const N = G.MAX * G.MAX, list = (a, lo, hi) => Array.isArray(a) && a.length === N && a.every(n => whole(n, lo, hi)); if (!o || !whole(o.size, G.START, G.MAX) || !list(o.high, 0, 1) || !list(o.wet, 0, 2) || !list(o.temp, -1, 1) || !Array.isArray(o.nests) || o.nests.length > 60) return null;
-  const s = { ...G.newGame(1), size: o.size, seed: whole(o.seed, 0, 1e9) ? o.seed : 1, isle: word(o.isle, 24), high: o.high, wet: o.wet, temp: o.temp, abroad: true }, ids = new Set(), take = new Set();
+  const s = { ...G.newGame(1), size: o.size, seed: whole(o.seed, 0, 1e9) ? o.seed : 1, isle: word(o.isle, 24), high: o.high, wet: o.wet, temp: o.temp, shows: Object.fromEntries(['lanterns', 'rainbow', 'butterflies', 'pennants', 'aurora', 'comets'].map(k => [k, o.shows?.[k] === true])), abroad: true }, ids = new Set(), take = new Set();
   for (const n of o.nests) {
     if (!n || !whole(n.id, 1, 1e8) || ids.has(n.id) || !G.inside(s, n.x, n.y) || !whole(n.x, 0, 99) || !whole(n.y, 0, 99) || take.has(n.x + ',' + n.y) || !goodId(n.uid)) return null; ids.add(n.id); take.add(n.x + ',' + n.y); const part = Math.min(1, Math.max(0, +n.p || 0));
     if (n.kind == null) { const e = n.egg, love = e && typeof e === 'object' && Array.isArray(e.kinds) && e.kinds.length < 3 && e.kinds.length && e.kinds.every(k => KINDS.includes(k)); if (!love && !EGG_TYPES.includes(e)) return null; s.nests.push({ id: n.id, x: n.x, y: n.y, kind: null, stage: 0, name: '', p: part, need: 1, uid: n.uid, egg: love ? { kinds: e.kinds, want: e.want, parents: [], genes: {} } : e }); continue; }
@@ -53,7 +53,7 @@ export function dated(s, n, them, told = null, before = 0) {
   let p = known(s, n, them); if (!p) s.pals.push(p = { id: n.id, uid: them.uid, name: them.name, kind: them.kind, love: 0, level: 0, laid: -1e9 }); p.name = them.name;
   const was = p.level; p.love = Math.max(p.love, told ? Math.min(3, Math.max(0, +told.love || 0)) : Math.min(3, Math.max(p.love, before) + Math.min(1.5, Math.max(.6, G.match(n, them))) * (1 + Math.max(G.jewel(n, 'rose'), G.jewel(them, 'rose')) / 2))); p.level = Math.floor(p.love + 1e-6); s.dates++;
   const lay = p.level === 3 && (told ? !!told.egg && s.time - p.laid >= 60 : s.time - p.laid >= AGAIN), out = { love: p.love, level: p.level, rose: p.level > was, egg: lay, kept: null };
-  if (lay) { p.laid = s.time; if (s.heir.length < ROOM) { const mate = remember(s, them), r = G.rng(s.seed * 19 + n.id * 211 + mate * 37 + s.dates); s.heir.push(out.kept = { kinds: [...new Set([n.kind, them.kind])], parents: [n.id, mate], genes: G.inherit(n, them, r), temper: r() < .5 ? n.temper : them.temper, want: null }); } }
+  if (lay) { p.laid = s.time; s.twins++; if (s.heir.length < ROOM) { const mate = remember(s, them), r = G.rng(s.seed * 19 + n.id * 211 + mate * 37 + s.dates); s.heir.push(out.kept = { kinds: [...new Set([n.kind, them.kind])], parents: [n.id, mate], genes: G.inherit(n, them, r), temper: r() < .5 ? n.temper : them.temper, want: null }); } }
   return out;
 }
 
@@ -90,7 +90,7 @@ export class Trip { // on: { isle, asked, answered(res), courted(res), swap, swa
   agree() { if (!this.offer.src && !this.theirs.egg || this.full()) return false; const k = this.ok = this.key(); this.deals[k] = { src: this.offer.src, egg: this.theirs.egg }; this.tell(); this.settle(); this.on.swap(); return true; }
   tell() { this.send({ o: this.offer.v, egg: this.offer.src ? packEgg(this.s, this.offer.src) : null, ok: this.ok }); }
   settle() { const k = this.key(); if (!this.seat && this.ok === k && this.theirOk === k && !this.done[k]) { this.last = k; this.send({ d: k }); this.commit(k); } } // the host has the last word, so both sides swap or neither does
-  commit(k) { const { src, egg } = this.deals[k]; this.done[k] = true; if (src) drop(this.s, src); const got = egg ? gain(this.s, egg) : null; this.offer = { v: this.offer.v + 1, src: null }; this.theirs = { v: this.theirs.v, egg: null }; this.ok = null; this.tell(); this.on.swapped(src, got); }
+  commit(k) { const { src, egg } = this.deals[k]; this.done[k] = true; this.s.swaps++; if (src) drop(this.s, src); const got = egg ? gain(this.s, egg) : null; this.offer = { v: this.offer.v + 1, src: null }; this.theirs = { v: this.theirs.v, egg: null }; this.ok = null; this.tell(); this.on.swapped(src, got); }
 
   hear(m) {
     if (!m || typeof m !== 'object') return;

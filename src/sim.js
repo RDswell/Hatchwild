@@ -22,7 +22,7 @@ export const inside = (s, x, y) => x >= 0 && y >= 0 && x < s.size && y < s.size;
 export function rng(seed) { let a = seed >>> 0; return () => { a = a + 0x6d2b79f5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 
 export function newGame(seed = 1) {
-  const s = { v: 1, seed, size: START, high: [], wet: [], temp: [], nests: [], eggs: { dragon: 1, feather: 0, hoof: 0, fur: 0 }, wonder: 10, laid: 0, nextId: 1, found: {}, free: 0, time: 0, won: false, family: false, snacks: [], snackT: 0, snackN: 0, petted: 0, ate: 0, bonds: [], pals: [], heir: [], gone: {}, dates: 0, matches: 0, wins: 0 };
+  const s = { v: 1, seed, size: START, high: [], wet: [], temp: [], nests: [], eggs: { dragon: 1, feather: 0, hoof: 0, fur: 0 }, wonder: 10, laid: 0, nextId: 1, found: {}, free: 0, time: 0, won: false, family: false, snacks: [], snackT: 0, snackN: 0, petted: 0, ate: 0, bonds: [], pals: [], heir: [], gone: {}, dates: 0, matches: 0, wins: 0, beat: -1, paired: 0, visits: 0, swaps: 0, twins: 0, goals: {}, shows: {} };
   const r = rng(seed);
   for (let i = 0; i < MAX * MAX; i++) { s.high.push(0); s.wet.push(r() < .72 ? 1 : 0); s.temp.push(0); }
   // A little hill to warm and a pond to look at, so the first minute has something to touch
@@ -266,7 +266,7 @@ export const cleanGem = g => g && Object.hasOwn(JEWELS, g.kind) && [1, 2, 3].inc
 // After a friendly match everyone goes home tired and pleased. Winners get a ribbon each.
 export const PRIZE = [[25, 10], [40, 15], [60, 20]];
 export function matchDone(s, ids, result, level) {
-  const won = result === 0, wonder = won ? PRIZE[level][0] : result === 1 ? PRIZE[level][1] : Math.round((PRIZE[level][0] + PRIZE[level][1]) / 2); s.wonder += wonder; s.matches++; if (won) s.wins++;
+  const won = result === 0, wonder = won ? PRIZE[level][0] : result === 1 ? PRIZE[level][1] : Math.round((PRIZE[level][0] + PRIZE[level][1]) / 2); s.wonder += wonder; s.matches++; if (won) { s.wins++; s.beat = Math.max(s.beat, level); }
   for (const n of s.nests) if (ids.includes(n.id)) { n.trust = (n.trust || 0) + 1; if (won) n.ribbons = (n.ribbons || 0) + 1; } return wonder;
 }
 
@@ -326,6 +326,8 @@ export function load(text) {
   const goodEgg = e => isHeir(e) ? Array.isArray(e.kinds) && e.kinds.length && e.kinds.every(k => CREATURES[k]) && Array.isArray(e.parents) && !!e.genes : !!EGGS[e], alive = id => s.nests.some(n => n.id === id && n.kind);
   s.heir = Array.isArray(s.heir) ? s.heir.filter(e => isHeir(e) && goodEgg(e)) : []; s.gone = s.gone && typeof s.gone === 'object' ? s.gone : {}; s.bonds = Array.isArray(s.bonds) ? s.bonds.filter(l => l && alive(l.a) && alive(l.b) && Number.isFinite(l.love)) : []; for (const k of ['dates', 'matches', 'wins']) if (!Number.isFinite(s[k])) s[k] = 0;
   for (const n of s.nests) { if (!n.kind && !goodEgg(n.egg)) n.egg = 'dragon'; if (n.kind && !TEMPERS[n.temper]) n.temper = nature(rng(s.seed * 29 + n.id * 3 + 1)); if (n.genes && !(CREATURES[n.genes.coat] || RARE.includes(n.genes.coat))) delete n.genes; if (n.wish && !GRANT[n.wish]) delete n.wish; if (n.gem && !(n.gem = cleanGem(n.gem))) delete n.gem; }
+  // Since 0.9: goals, keepsakes and what they count
+  for (const k of ['paired', 'visits', 'swaps', 'twins']) if (!Number.isFinite(s[k])) s[k] = 0; if (!Number.isFinite(s.beat)) s.beat = -1; for (const k of ['goals', 'shows']) if (!s[k] || typeof s[k] !== 'object') s[k] = {};
   s.pals = Array.isArray(s.pals) ? s.pals.filter(p => p && alive(p.id) && typeof p.uid === 'string' && CREATURES[p.kind] && Number.isFinite(p.love) && p.level >= 0 && p.level <= 3) : []; for (const p of s.pals) if (!Number.isFinite(p.laid)) p.laid = -1e9; // since 0.8
   s.snacks = Array.isArray(s.snacks) ? s.snacks.filter(k => k && SNACKS[k.kind] && inside(s, k.x, k.y)) : []; for (const k of ['snackT', 'snackN', 'petted', 'ate']) if (!Number.isFinite(s[k])) s[k] = 0;
   return s;

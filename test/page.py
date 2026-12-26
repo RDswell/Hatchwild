@@ -72,6 +72,28 @@ with sync_playwright() as p:
     if shots: page.screenshot(path=shots + '/gem-worn.png')
     assert page.evaluate('document.documentElement.scrollWidth') <= page.evaluate('innerWidth')
     page.click('#card > button')
+    # The Book: goals reached are marked, a keepsake can be put away, and a creature's page leads to its family
+    page.wait_for_timeout(4200)
+    while page.is_visible('#veil'): page.locator('#card > button.go').click()
+    assert page.evaluate("hatchwild.s.goals.hatch && hatchwild.s.goals.grown && hatchwild.s.goals.bronze")
+    page.click('#book')
+    if shots: page.screenshot(path=shots + '/book-goals.png')
+    assert page.locator('.chapter').count() == 6 and page.locator('.goal.now').count() == 1
+    page.locator('.tabs button', has_text='Creatures').click()
+    if shots: page.screenshot(path=shots + '/book-kinds.png')
+    page.locator('.card', has_text='Fire dragon').click()
+    if shots: page.screenshot(path=shots + '/book-kind.png')
+    page.locator('.crew button').first.click()
+    assert 'family' in page.inner_text('#card h1')
+    page.locator('#card > button.go').click()
+    page.locator('#card > button.go').click()
+    page.locator('.card', has_text='Not found yet').first.click()
+    assert 'Another clue' in page.inner_text('#card')
+    page.locator('#card > button.go').click()
+    page.locator('.tabs button', has_text='Lands').click()
+    assert page.locator('.lands canvas').count() == 12
+    assert page.evaluate('document.documentElement.scrollWidth') <= page.evaluate('innerWidth')
+    page.locator('#card > button.go').click()
     # An island from before the furred eggs is welcomed with its first one, which hatches on land of its own
     page.evaluate('''() => { const s = JSON.parse(JSON.stringify(hatchwild.s)); delete s.eggs.fur; s.eggs = { dragon: 0, feather: 0, hoof: 0 }; for (const k of ['fire', 'frost', 'water', 'forest', 'phoenix', 'griffin', 'unicorn', 'kelpie']) s.found[k] = 1; window.old = JSON.stringify({ at: Date.now(), s }); }''')
     old = page.evaluate('window.old')
@@ -94,4 +116,4 @@ with sync_playwright() as p:
     if shots: fresh.screenshot(path=shots + '/fur-hatch.png')
     assert not errors, errors
     browser.close()
-print(f'ok  the page keeps time, and a {kind} hatches content in two taps, grown neighbours go on a date, matches run, amulets work, and older islands get a furred egg')
+print(f'ok  the page keeps time, and a {kind} hatches content in two taps, grown neighbours go on a date, matches run, amulets and the Book work, and older islands get a furred egg')

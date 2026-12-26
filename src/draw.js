@@ -2,6 +2,7 @@
 import * as A from './art.js';
 import * as G from './sim.js';
 import * as E from './ground.js';
+import * as Keep from './keepsakes.js';
 import { CREATURES, JEWELS } from './creatures.js';
 const { HW, HH } = A, TAU = Math.PI * 2;
 // What comes out when each creature shows off: colours, how it rises or falls, and whether it is bubbles
@@ -70,10 +71,10 @@ export class View {
   }
   float(x, y, text, color = '#ffe07a') { this.bit({ x, y, vy: -20, text, color, life: 1.6, big: 1 }); }
 
-  drawSky(t) {
+  drawSky(t, shows) {
     const { g, w, h } = this, drift = this.calm ? 0 : t, big = Math.max(w, h);
     if (!this.sky) { const l = this.sky = g.createLinearGradient(0, 0, 0, h); l.addColorStop(0, '#4a4aa8'); l.addColorStop(.35, '#8a6cc4'); l.addColorStop(.62, '#e08fb4'); l.addColorStop(.82, '#ffbf9a'); l.addColorStop(1, '#ffe2b0'); }
-    g.fillStyle = this.sky; g.fillRect(0, 0, w, h); E.stars(g, w, h, drift);
+    g.fillStyle = this.sky; g.fillRect(0, 0, w, h); E.stars(g, w, h, drift); if (shows) Keep.sky(g, w, h, drift, shows);
     g.save(); g.globalAlpha = .75; g.drawImage(A.halo('#ffc98a'), w * .1 - big * .5, h * .74 - big * .5, big, big); g.globalAlpha = .95; g.drawImage(A.halo('#fff1cc'), w * .1 - big * .13, h * .74 - big * .13, big * .26, big * .26); g.restore();
     const cl = A.pic('clouds'); if (cl) for (const [i, c] of this.clouds.entries()) {
       const W = 150 + 190 * c.s, H = W / 2, span = w + W * 2, x = ((c.x * span + drift * 5 * c.v - this.cam.x * .12 * c.v) % span + span) % span - W, y = c.y * h - this.cam.y * .1 * c.v - H * .5; g.globalAlpha = .3 + .55 * c.y; g.drawImage(cl, 0, (i % 3) * 320, 640, 320, x, y, W, H);
@@ -111,9 +112,9 @@ export class View {
 
   // ui: { sel: nest or null, tile, place: {x,y,ok,kind,moving}, hover }
   draw(s, ui, t, dt) {
-    const { g, cam, d } = this; this.tickN = (this.tickN || 0) + 1; this.now = t; g.setTransform(d, 0, 0, d, 0, 0); this.drawSky(t);
+    const { g, cam, d } = this; this.tickN = (this.tickN || 0) + 1; this.now = t; g.setTransform(d, 0, 0, d, 0, 0); this.drawSky(t, s.shows);
     g.save(); g.translate(this.w / 2, this.h / 2 - this.shift); g.scale(cam.z, cam.z); g.translate(-cam.x, -cam.y);
-    this.drawUnder(s);
+    this.drawUnder(s); if (s.shows) Keep.behind(g, s.size, this.calm ? 0 : t, s.shows);
     const who = s.nests.filter(n => n.kind && n !== ui.place?.moving && ui.life?.of(n)).map(n => ({ n, a: ui.life.of(n) })).sort((p, q) => p.a.x + p.a.y - q.a.x - q.a.y), high = who.filter(m => m.a.fly && m.a.leg), low = who.filter(m => !high.includes(m)), all = [...who]; if (ui.place) { high.length = 0; low.length = 0; }
     const sel = ui.sel, want = sel?.kind && CREATURES[sel.kind].land, near = (a, x, y, k) => a && Math.abs(a.x - x) <= k && Math.abs(a.y - y) <= k, hide = ui.place?.moving;
     for (let k = 0; k <= s.size * 2 - 2; k++) for (let x = Math.max(0, k - s.size + 1); x <= Math.min(k, s.size - 1); x++) {
@@ -137,7 +138,7 @@ export class View {
       }
     }
     E.daylight(g, s.size, this.calm ? 0 : t);
-    for (const m of high) this.dragon(s, m.n, m.a, t, ui.life);
+    for (const m of high) this.dragon(s, m.n, m.a, t, ui.life); if (s.shows) Keep.above(g, s.size, this.calm ? 0 : t, s.shows);
     const beau = !ui.place && sel?.kind && G.partner(s, sel), pal = ui.place?.moving?.kind && G.partner(s, ui.place.moving);
     if (beau || pal) { // a line of hearts from nest to nest
       const from = beau ? sel : ui.place, to = beau || pal, [ax, ay] = iso(from.x, from.y), [bx, by] = iso(to.x, to.y), n = Math.max(2, Math.round(Math.hypot(ax - bx, ay - by) / 17)), close = G.apart(from, to) <= G.NEAR; g.fillStyle = close ? '#ff7fa0' : '#ffffffb0';
